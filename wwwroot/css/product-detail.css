@@ -1,0 +1,65 @@
+/* =====================================================================
+   product-detail.css — Chi tiết sản phẩm: ảnh lớn + phiếu thông số
+   ===================================================================== */
+.pd { padding: var(--sp-6) 0 var(--sp-12); }
+.pd-crumb { margin-bottom: var(--sp-5); }
+.pd-grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: var(--sp-8); align-items: start; }
+.pd-media {
+    margin: 0; position: sticky; top: 140px; border: var(--line); border-radius: var(--r-lg); overflow: hidden;
+    background-color: var(--c-bg-deep);
+    background-image: none;
+    background-size: 24px 24px;
+}
+.pd-media img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; padding: var(--sp-8); }
+.pd-media img.anh-that { padding: 0; object-fit: cover; }
+.pd-media figcaption { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--c-surface); border-top: var(--line); }
+.pd-media figcaption .mono { font-size: 12px; color: var(--c-muted); }
+
+.pd-info h1 { font-size: var(--fs-xl); margin: var(--sp-2) 0 var(--sp-3); letter-spacing: -.025em; }
+.pd-desc { color: var(--c-muted); margin: 0 0 var(--sp-5); }
+
+.pd-price { display: grid; grid-template-columns: 1fr 1fr; border: var(--line-strong); border-radius: var(--r-lg) var(--r-lg) 0 0; background: var(--c-surface); }
+.pd-price > div { padding: 14px 16px; }
+.pd-price > div + div { border-left: var(--line); }
+.pd-price .val { font-size: var(--fs-xl); font-weight: 600; color: var(--c-heading); line-height: 1.1; }
+.pd-price .val small { font-size: var(--fs-sm); color: var(--c-muted); font-weight: 500; }
+
+.pd-buy { border: var(--line-strong); border-top: 0; border-radius: 0 0 var(--r-lg) var(--r-lg); padding: 16px; background: var(--c-surface); display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; }
+.pd-buy .form-label { grid-column: 1 / -1; margin: 0; }
+.stepper { display: inline-flex; align-items: stretch; height: 44px; border: var(--line-strong); border-radius: var(--r); overflow: hidden; background: var(--c-surface); }
+.stepper:focus-within { border-color: var(--c-primary); box-shadow: var(--focus); }
+.stepper button { width: 42px; border: 0; background: var(--c-bg); color: var(--c-heading); }
+.stepper button:hover { background: var(--c-primary-50); color: var(--c-primary); }
+.stepper input { width: 72px; border: 0; text-align: center; font-family: var(--font-mono); font-size: 1rem; font-weight: 600; -moz-appearance: textfield; }
+.stepper input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.stepper input:focus { outline: none; }
+.stepper .unit { align-self: center; margin-right: 8px; }
+.pd-sum { text-align: right; }
+.pd-sum .money { font-size: var(--fs-lg); color: var(--c-secondary-700); font-weight: 600; }
+.pd-actions { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.pd-actions .btn-accent { flex: 1; }
+
+.spec { margin: var(--sp-6) 0 0; border-top: var(--line-strong); }
+.spec > div { display: grid; grid-template-columns: 160px 1fr; padding: 10px 0; border-bottom: var(--line); font-size: .875rem; }
+.spec dt { color: var(--c-muted); font-weight: 500; }
+.spec dd { margin: 0; color: var(--c-heading); font-weight: 600; display: flex; gap: 8px; align-items: center; }
+
+.pd-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: var(--sp-10); border: var(--line); border-radius: var(--r-lg); background: var(--c-surface); }
+.pd-notes article { padding: var(--sp-6); }
+.pd-notes article + article { border-left: var(--line); }
+.pd-notes p, .pd-notes ul { margin: var(--sp-3) 0 0; color: var(--c-text); font-size: .9375rem; }
+.pd-notes ul { padding-left: 18px; display: grid; gap: 6px; }
+
+@media (max-width: 991.98px) {
+    .pd-grid { grid-template-columns: 1fr; }
+    .pd-media { position: static; }
+    .pd-notes { grid-template-columns: 1fr; }
+    .pd-notes article + article { border-left: 0; border-top: var(--line); }
+}
+@media (max-width: 575.98px) {
+    .spec > div { grid-template-columns: 120px 1fr; }
+    .pd-buy { grid-template-columns: 1fr; }
+    .pd-sum { text-align: left; }
+}
+.qty-msg { grid-column: 1 / -1; color: var(--c-danger); font-size: var(--fs-xs); }
+.qty-msg[hidden] { display: none; }

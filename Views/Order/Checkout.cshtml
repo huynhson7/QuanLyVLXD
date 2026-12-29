@@ -1,0 +1,164 @@
+@model List<DongGioHangVM>
+@{
+    ViewData["Title"] = "Đặt hàng";
+
+    // Khách đang đăng nhập (KHACHHANG) và các sản phẩm sẽ đặt (giỏ hàng, hoặc 1 sản phẩm khi bấm "Mua ngay")
+    var khach = (QuanLyVLXD.Models.KhachHang)ViewBag.Khach;
+    var maMuaNgay = ViewBag.MuaNgay as string;
+    var muaNgay = !string.IsNullOrEmpty(maMuaNgay);
+    var gioHang = Model;
+    var tamTinh = gioHang.Sum(x => x.ThanhTien);
+    var homNay = DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/cart.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true" />
+}
+
+<section class="title-block">
+    <div class="container">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a asp-controller="Cart" asp-action="Index">Giỏ hàng</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Đặt hàng</li>
+                </ol>
+            </nav>
+            <h1>Đặt hàng</h1>
+            <p>Mỗi đơn hàng là một dự án: cửa hàng xác nhận, giao theo từng đợt và bạn thanh toán nhiều lần.</p>
+        </div>
+        <ol class="flow-steps" aria-label="Các bước đặt hàng">
+            <li class="is-done"><span>01</span>Giỏ hàng</li>
+            <li class="is-on"><span>02</span>Thông tin dự án</li>
+            <li><span>03</span>Hoàn tất</li>
+        </ol>
+    </div>
+</section>
+
+<section class="cart-wrap">
+    <div class="container">
+        <!-- Đơn hàng lưu vào bảng DUAN (trạng thái "Mới tạo") + Chi_Tiet_Du_An -->
+        <form id="checkoutForm" method="post" asp-controller="Order" asp-action="Checkout" novalidate class="cart-grid">
+            @if (muaNgay)
+            {
+                <input type="hidden" name="MaSPMuaNgay" value="@maMuaNgay" />
+                <input type="hidden" name="SoLuongMuaNgay" value="@gioHang[0].SoLuong" />
+            }
+            <div class="sheet">
+                @if (TempData["Loi"] != null)
+                {
+                    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle me-2"></i>@TempData["Loi"]</div>
+                }
+
+                <!-- A. Thông tin dự án (bảng DUAN) -->
+                <fieldset class="sheet-sec">
+                    <legend><span class="mono">A</span> Thông tin dự án</legend>
+
+                    <div class="mb-3">
+                        <label for="TenDuAn" class="form-label">Tên dự án <span class="req">*</span></label>
+                        <input type="text" class="form-control" id="TenDuAn" name="TenDuAn" maxlength="255" required
+                               placeholder="Ví dụ: Văn phòng công ty ABC" />
+                        <div class="invalid-feedback">Vui lòng nhập tên dự án.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <span class="form-label d-block">Loại dự án <span class="req">*</span></span>
+                        <div class="type-pick" role="radiogroup" aria-label="Loại dự án">
+                            @for (int i = 0; i < NghiepVu.LoaiDuAn.Length; i++)
+                            {
+                                <label class="tp">
+                                    <input type="radio" name="LoaiDuAn" value="@NghiepVu.LoaiDuAn[i]" checked="@(i == 0)" />
+                                    <i class="bi @NghiepVu.IconLoai(NghiepVu.LoaiDuAn[i])"></i><span>@NghiepVu.LoaiDuAn[i]</span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="DiaChiDuAn" class="form-label">Địa chỉ công trình (nơi giao hàng) <span class="req">*</span></label>
+                        <input type="text" class="form-control" id="DiaChiDuAn" name="DiaChiDuAn" maxlength="255" required
+                               placeholder="Số nhà, đường, phường/xã, tỉnh/thành" />
+                        <div class="invalid-feedback">Vui lòng nhập địa chỉ giao hàng.</div>
+                    </div>
+
+
+                    <div class="row g-3 align-items-end">
+                        <div class="col-sm-5">
+                            <label for="NgayBatDau" class="form-label">Ngày bắt đầu</label>
+                            <input type="date" class="form-control" id="NgayBatDau" name="NgayBatDau" min="@homNay" />
+                        </div>
+                        <div class="col-sm-5">
+                            <label for="NgayKetThuc" class="form-label">Ngày kết thúc dự kiến</label>
+                            <input type="date" class="form-control" id="NgayKetThuc" name="NgayKetThuc" min="@homNay" />
+                            <div class="invalid-feedback">Phải sau hoặc bằng ngày bắt đầu.</div>
+                        </div>
+                        <div class="col-sm-2">
+                            <div class="duration"><span class="mono" id="soNgay">–</span><small>ngày</small></div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <label for="MoTa" class="form-label">Ghi chú</label>
+                        <textarea class="form-control" id="MoTa" name="MoTa" rows="2" maxlength="255"
+                                  placeholder="Yêu cầu giao hàng, giờ nhận hàng, người nhận tại công trình…"></textarea>
+                        <div class="form-text"><span id="demKyTu">0</span>/255 ký tự</div>
+                    </div>
+                </fieldset>
+
+                <!-- B. Chủ đầu tư (lấy từ tài khoản KHACHHANG) -->
+                <fieldset class="sheet-sec">
+                    <legend><span class="mono">B</span> Chủ đầu tư</legend>
+                    <dl class="owner">
+                        <div><dt>Mã khách hàng</dt><dd><span class="code">@khach.MaKhachHang</span></dd></div>
+                        <div><dt>Họ và tên</dt><dd>@khach.HoVaTen</dd></div>
+                        <div><dt>Số điện thoại</dt><dd class="mono">@khach.SoDienThoai</dd></div>
+                    </dl>
+                    <p class="form-text mb-0">Thông tin lấy từ tài khoản. Muốn đổi, vào trang tài khoản của bạn.</p>
+                </fieldset>
+
+                <!-- C. Giao hàng & thanh toán -->
+                <fieldset class="sheet-sec">
+                    <legend><span class="mono">C</span> Giao hàng &amp; thanh toán</legend>
+                    <div class="pay-grid">
+                        <div><i class="bi bi-truck"></i><b>Giao nhiều đợt</b><span>Cửa hàng lập lịch các đợt giao theo tiến độ công trình.</span></div>
+                        <div><i class="bi bi-cash-coin"></i><b>Chưa cần trả ngay</b><span>Thanh toán tiền mặt hoặc chuyển khoản, chia nhiều lần.</span></div>
+                        <div><i class="bi bi-bell"></i><b>Theo dõi trạng thái</b><span>Mới tạo → Đã xác nhận → Đang giao → Hoàn thành.</span></div>
+                    </div>
+                </fieldset>
+            </div>
+
+            <!-- Tóm tắt -->
+            <aside class="summary">
+                <h2>Vật tư (@gioHang.Count)</h2>
+                <ul class="mini-items">
+                    @foreach (var d in gioHang)
+                    {
+                        <li>
+                            <div><b>@d.SP.TenSP</b><span class="mono">@DinhDang.So(d.SoLuong) @d.SP.DonViTinh × @DinhDang.So(d.SP.GiaBan)</span></div>
+                            <span class="money">@DinhDang.So(d.ThanhTien)</span>
+                        </li>
+                    }
+                </ul>
+                <dl>
+                    <div><dt>Vận chuyển</dt><dd class="muted">Báo khi xác nhận</dd></div>
+                </dl>
+                <div class="sum-total"><span>Tổng giá trị</span><strong class="money">@DinhDang.Tien(tamTinh)</strong></div>
+                <button type="submit" class="btn btn-accent btn-lg w-100" id="btnDat">Xác nhận lập dự án</button>
+                @if (muaNgay)
+                {
+                    <a asp-controller="Product" asp-action="Details" asp-route-id="@maMuaNgay" class="link-arrow mt-3"><i class="bi bi-arrow-left"></i> Quay lại sản phẩm</a>
+                }
+                else
+                {
+                    <a asp-controller="Cart" asp-action="Index" class="link-arrow mt-3"><i class="bi bi-arrow-left"></i> Sửa giỏ hàng</a>
+                }
+            </aside>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/checkout.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,181 @@
+@using QuanLyVLXD.Models
+@using Microsoft.EntityFrameworkCore
+@inject QuanLyVLXD.Data.CuaHangVLXDContext Db
+@{
+    // Mục menu đang chọn: mỗi trang tự đặt ViewData["ActiveMenu"]
+    var activeMenu = ViewData["ActiveMenu"]?.ToString() ?? "";
+    var nhomMenu = ViewData["MenuGroup"]?.ToString();
+
+    // Số trên nhãn menu: dự án mới tạo chờ xác nhận, đợt giao đang chờ (đếm trong CSDL)
+    var soChoXacNhan = await Db.DuAns.CountAsync(d => d.TrangThai == NghiepVu.MoiTao);
+    var soChoGiao = await Db.GiaoHangs.CountAsync(g => g.TrangThaiGiaoHang == NghiepVu.ChoGiao);
+
+    // Menu theo 4 nhóm nghiệp vụ trong PDM: (mã, tên, biểu tượng, controller, số trên nhãn)
+    (string Nhom, (string Ma, string Ten, string Icon, string Ctrl, int Badge)[] Muc)[] menu = new[]
+    {
+        ("", new[] { ("dashboard", "Tổng quan", "bi-grid-1x2", "Dashboard", 0) }),
+        ("Bán hàng", new[]
+        {
+            ("duan", "Dự án / đơn hàng", "bi-buildings", "DuAn", soChoXacNhan),
+            ("giaohang", "Giao hàng", "bi-truck", "GiaoHang", soChoGiao),
+            ("thanhtoan", "Thanh toán", "bi-cash-coin", "ThanhToan", 0)
+        }),
+        ("Danh mục", new[]
+        {
+            ("sanpham", "Sản phẩm", "bi-box-seam", "SanPham", 0),
+            ("nhom", "Nhóm sản phẩm", "bi-diagram-3", "NhomSanPham", 0),
+            ("thuonghieu", "Thương hiệu", "bi-award", "ThuongHieu", 0),
+            ("nuoc", "Nước sản xuất", "bi-globe2", "NuocSanXuat", 0)
+        }),
+        ("Con người", new[]
+        {
+            ("khachhang", "Khách hàng", "bi-people", "KhachHang", 0),
+            ("nhanvien", "Nhân viên", "bi-person-badge", "NhanVien", 0)
+        }),
+        ("Báo cáo", new[] { ("doanhthu", "Thống kê doanh thu", "bi-graph-up-arrow", "DoanhThu", 0) })
+    };
+    // Nhân viên bán hàng không thấy mục Nhân viên và Thống kê doanh thu (chỉ quản trị viên)
+    var laQuanTri = User.IsInRole(VaiTro.QuanTriVien);
+    if (!laQuanTri)
+    {
+        menu = menu.Select(g => (Nhom: g.Nhom, Muc: g.Muc.Where(m => m.Ma != "nhanvien" && m.Ma != "doanhthu").ToArray()))
+                   .Where(g => g.Muc.Length > 0).ToArray();
+    }
+
+    // Người đang đăng nhập (đọc từ cookie)
+    var hoTen = User.FindFirst("HoTen")?.Value ?? User.Identity?.Name ?? "";
+    var tenVaiTro = User.FindFirst("TenVaiTro")?.Value ?? "";
+    var tenCuoi = hoTen.Trim().Split(' ').Last();
+    var chuDau = tenCuoi.Length > 0 ? tenCuoi.Substring(0, 1).ToUpper() : "?";
+
+    foreach (var g in menu) { if (g.Muc.Any(m => m.Ma == activeMenu)) { nhomMenu ??= g.Nhom; } }
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · Quản trị VLXD Store</title>
+    <meta name="theme-color" content="#2D4A3E" />
+
+    <link rel="stylesheet" href="~/lib/fonts/fonts.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="admin-body">
+    <a class="visually-hidden-focusable btn btn-primary position-absolute m-2" href="#noi-dung" style="z-index:2000">Bỏ qua menu</a>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- ===== Thanh bên: nền sáng, nhóm theo nghiệp vụ ===== -->
+    <aside class="admin-sidebar" id="adminSidebar" aria-label="Menu quản trị">
+        <div class="sidebar-brand">
+            <a class="brand" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                <partial name="_BrandMark" />
+                <span class="brand-name">VLXD Store<small>Quản trị</small></span>
+            </a>
+            <button type="button" class="sidebar-close" id="sidebarClose" aria-label="Đóng menu"><i class="bi bi-x-lg"></i></button>
+        </div>
+
+        <nav class="sidebar-nav">
+            @foreach (var nhom in menu)
+            {
+                @if (!string.IsNullOrEmpty(nhom.Nhom))
+                {
+                    <div class="sidebar-group">@nhom.Nhom</div>
+                }
+                @foreach (var m in nhom.Muc)
+                {
+                    <a class="sidebar-link @(activeMenu == m.Ma ? "active" : "")" aria-current="@(activeMenu == m.Ma ? "page" : null)"
+                       href="@Url.Action("Index", m.Ctrl, new { area = "Admin" })">
+                        <i class="bi @m.Icon"></i>
+                        <span>@m.Ten</span>
+                        @if (m.Badge > 0)
+                        {
+                            <span class="sidebar-badge" title="Cần xử lý">@m.Badge</span>
+                        }
+                    </a>
+                }
+            }
+        </nav>
+
+        <div class="sidebar-foot">
+            <a asp-area="" asp-controller="Home" asp-action="Index"><i class="bi bi-shop"></i>Xem website bán hàng</a>
+        </div>
+    </aside>
+
+    <div class="admin-main">
+        <header class="admin-topbar">
+            <button type="button" class="topbar-toggle" id="sidebarToggle" aria-label="Mở menu" aria-controls="adminSidebar"><i class="bi bi-list"></i></button>
+            <div class="topbar-path">
+                <span>Quản trị</span>
+                @if (!string.IsNullOrEmpty(nhomMenu))
+                {
+                    <i class="bi bi-chevron-right"></i><span>@nhomMenu</span>
+                }
+                <i class="bi bi-chevron-right"></i><b>@ViewData["Title"]</b>
+            </div>
+
+            <div class="topbar-right">
+                <span class="topbar-date mono d-none d-md-inline"><i class="bi bi-calendar3"></i> @DateTime.Today.ToString("dd/MM/yyyy")</span>
+                <div class="dropdown">
+                    <button type="button" class="user-btn" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="user-avatar">@chuDau</span>
+                        <span class="user-info d-none d-sm-block"><strong>@hoTen</strong><small>@tenVaiTro</small></span>
+                        <i class="bi bi-chevron-down small"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="TaiKhoan" asp-action="Index"><i class="bi bi-person"></i>Thông tin cá nhân</a></li>
+                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="TaiKhoan" asp-action="DoiMatKhau"><i class="bi bi-key"></i>Đổi mật khẩu</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="post" asp-area="" asp-controller="Account" asp-action="Logout">
+                                <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right"></i>Đăng xuất</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <main class="admin-content" id="noi-dung">
+            @RenderBody()
+        </main>
+
+        <footer class="admin-footer">
+            <span>&copy; @DateTime.Now.Year VLXD Store · Trang quản trị</span>
+            <span>Phiên bản 1.0</span>
+        </footer>
+    </div>
+
+    <!-- Hộp xác nhận dùng chung (window.confirmBox trong admin.js) -->
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content confirm-box">
+                <div class="modal-body">
+                    <div class="confirm-icon"><i class="bi bi-exclamation-triangle"></i></div>
+                    <h5 id="confirmTitle">Xác nhận</h5>
+                    <p id="confirmText"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-line" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-danger" id="confirmOk">Đồng ý</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông báo nhỏ -->
+    <div class="site-toast" id="siteToast" role="status" aria-live="polite">
+        <i class="bi bi-check2-circle"></i>
+        <div><div id="siteToastText"></div></div>
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

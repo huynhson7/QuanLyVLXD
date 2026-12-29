@@ -1,0 +1,116 @@
+@model List<DongGioHangVM>
+@{
+    ViewData["Title"] = "Giỏ hàng";
+
+    // Các dòng của bảng Gio_Hang của khách đang đăng nhập (CartController đọc từ CSDL)
+    var gioHang = Model;
+    var tamTinh = gioHang.Sum(x => x.ThanhTien);
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/cart.css" asp-append-version="true" />
+}
+
+<section class="title-block">
+    <div class="container">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Giỏ hàng</li>
+                </ol>
+            </nav>
+            <h1>Bảng dự toán vật tư</h1>
+            <p>Kiểm tra số lượng từng vật liệu trước khi đặt hàng. Số lượng không vượt quá tồn kho hiện có.</p>
+        </div>
+        <ol class="flow-steps" aria-label="Các bước đặt hàng">
+            <li class="is-on"><span>01</span>Giỏ hàng</li>
+            <li><span>02</span>Thông tin dự án</li>
+            <li><span>03</span>Hoàn tất</li>
+        </ol>
+    </div>
+</section>
+
+<section class="cart-wrap">
+    <div class="container">
+        @if (TempData["Loi"] != null)
+        {
+            <div class="alert alert-warning" role="alert"><i class="bi bi-info-circle me-2"></i>@TempData["Loi"]</div>
+        }
+        <div id="cartFilled" class="cart-grid">
+            <!-- Bảng vật tư -->
+            <div class="panel">
+                <div class="panel-head">
+                    <h2>Vật tư đã chọn <span class="mono" id="cartCount">@gioHang.Count</span></h2>
+                    <button type="button" class="btn btn-ghost btn-sm" id="clearCart"><i class="bi bi-trash3"></i> Xóa tất cả</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table dtable cart-table" id="cartList">
+                        <thead>
+                            <tr><th>#</th><th>Sản phẩm</th><th>ĐVT</th><th class="text-end">Đơn giá</th><th class="text-center">Số lượng</th><th class="text-end">Thành tiền</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < gioHang.Count; i++)
+                            {
+                                var dong = gioHang[i];
+                                <tr class="cart-item" data-price="@dong.SP.GiaBan.ToString("0", inv)" data-ma="@dong.SP.MaSP">
+                                    <td class="mono stt">@((i + 1).ToString("00"))</td>
+                                    <td>
+                                        <div class="ci">
+                                            <img src="@dong.SP.AnhHienThi" alt="" onerror="this.onerror=null;this.src='@dong.SP.AnhNhom'" />
+                                            <div>
+                                                <a class="row-link" asp-controller="Product" asp-action="Details" asp-route-id="@dong.SP.MaSP">@dong.SP.TenSP</a>
+                                                <div class="sub"><span class="code code-sp">@dong.SP.MaSP</span> @dong.SP.TenThuongHieu</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td><span class="unit">@dong.SP.DonViTinh</span></td>
+                                    <td class="text-end money">@DinhDang.So(dong.SP.GiaBan)</td>
+                                    <td>
+                                        <div class="stepper sm">
+                                            <button type="button" class="js-minus" aria-label="Giảm"><i class="bi bi-dash"></i></button>
+                                            <input type="number" class="cart-qty-input" value="@dong.SoLuong" min="1" max="@dong.SP.SoLuongTon" aria-label="Số lượng @dong.SP.TenSP" />
+                                            <button type="button" class="js-plus" aria-label="Tăng"><i class="bi bi-plus"></i></button>
+                                        </div>
+                                        <div class="qty-hint">Tồn @DinhDang.So(dong.SP.SoLuongTon)</div>
+                                    </td>
+                                    <td class="text-end money line-total">@DinhDang.So(dong.SP.GiaBan * dong.SoLuong)</td>
+                                    <td class="text-end"><button type="button" class="icon-del js-remove" aria-label="Xóa @dong.SP.TenSP"><i class="bi bi-x-lg"></i></button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="panel-foot">
+                    <a asp-controller="Product" asp-action="Index" class="link-arrow"><i class="bi bi-arrow-left"></i> Chọn thêm vật liệu</a>
+                </div>
+            </div>
+
+            <!-- Tóm tắt -->
+            <aside class="summary">
+                <h2>Tóm tắt</h2>
+                <dl>
+                    <div><dt>Số mặt hàng</dt><dd class="num" id="sumLines">@gioHang.Count</dd></div>
+                    <div><dt>Tạm tính</dt><dd class="money" id="sumSubtotal">@DinhDang.Tien(tamTinh)</dd></div>
+                    <div><dt>Vận chuyển</dt><dd class="muted">Báo khi xác nhận dự án</dd></div>
+                </dl>
+                <div class="sum-total"><span>Tổng tạm tính</span><strong class="money" id="sumTotal">@DinhDang.Tien(tamTinh)</strong></div>
+                <a asp-controller="Order" asp-action="Checkout" class="btn btn-accent btn-lg w-100">Tiến hành đặt hàng <i class="bi bi-arrow-right"></i></a>
+                <p class="sum-note"><i class="bi bi-info-circle"></i> Mỗi đơn hàng là một dự án. Bạn có thể nhận hàng nhiều đợt và thanh toán nhiều lần.</p>
+            </aside>
+        </div>
+
+        <!-- Giỏ trống -->
+        <div id="cartEmpty" class="panel state d-none">
+            <div class="state-mark"><i class="bi bi-bag"></i></div>
+            <h3>Giỏ hàng đang trống</h3>
+            <p>Chọn vật liệu cho công trình của bạn, sau đó quay lại đây để đặt hàng.</p>
+            <a asp-controller="Product" asp-action="Index" class="btn btn-primary mt-2">Xem sản phẩm</a>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/cart.js" asp-append-version="true"></script>
+}

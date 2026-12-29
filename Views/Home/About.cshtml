@@ -1,0 +1,85 @@
+@inject CuaHangDuLieu DuLieu
+@{
+    ViewData["Title"] = "Giới thiệu";
+    // Số liệu đếm từ NHOMSANPHAM, THUONGHIEU, NUOCSANXUAT
+    var nhom = await DuLieu.NhomSanPhamAsync();
+    var soThuongHieu = (await DuLieu.ThuongHieuAsync()).Count;
+    var soNuoc = (await DuLieu.NuocSanXuatAsync()).Count;
+    var loaiDuAn = new[] { "Nhà ở", "Văn phòng", "Trường học", "Khách sạn", "Sửa chữa nhỏ" };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
+}
+
+<section class="title-block">
+    <div class="container">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Giới thiệu</li>
+                </ol>
+            </nav>
+            <h1>Vật liệu cho mọi công trình, bán theo từng dự án</h1>
+            <p>VLXD Store cung cấp vật liệu hoàn thiện theo dự án tại Vĩnh Long: gạch ốp lát, sàn, thép, thiết bị vệ sinh và nhiều nhóm khác.</p>
+        </div>
+        <dl class="tb-meta">
+            <div><dt>Thành lập</dt><dd class="num">2026</dd></div>
+            <div><dt>Khu vực</dt><dd>Vĩnh Long</dd></div>
+        </dl>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        <div class="about-grid">
+            <div class="about-lead">
+                <span class="eyebrow">Cách chúng tôi làm việc</span>
+                <p class="lead-text">Mỗi đơn hàng là <b>một dự án</b> có địa chỉ công trình và thời gian thi công. Vật tư được giao <b>nhiều đợt</b> theo tiến độ, khách thanh toán <b>nhiều lần</b>, và mọi thứ được theo dõi tại một chỗ.</p>
+                <div class="d-flex gap-2 flex-wrap mt-4">
+                    <a asp-controller="Product" asp-action="Index" class="btn btn-primary">Xem sản phẩm <i class="bi bi-arrow-right"></i></a>
+                    <a asp-controller="Home" asp-action="Contact" class="btn btn-line">Liên hệ tư vấn</a>
+                </div>
+            </div>
+            <dl class="about-figures">
+                <div><dt>Nhóm sản phẩm</dt><dd class="num">@nhom.Count.ToString("00")</dd></div>
+                <div><dt>Thương hiệu</dt><dd class="num">@soThuongHieu.ToString("00")</dd></div>
+                <div><dt>Nước sản xuất</dt><dd class="num">@soNuoc.ToString("00")</dd></div>
+                <div><dt>Loại công trình</dt><dd class="num">@loaiDuAn.Length.ToString("00")</dd></div>
+            </dl>
+        </div>
+
+        <div class="section-head mt-5">
+            <div><span class="eyebrow">Cam kết</span><h2>Vì sao khách chọn chúng tôi</h2></div>
+        </div>
+        <ol class="value-rows">
+            <li><span class="mono">01</span><h3>Hàng chính hãng</h3><p>Sản phẩm có nguồn gốc rõ ràng, ghi đủ thương hiệu và nước sản xuất.</p></li>
+            <li><span class="mono">02</span><h3>Giao tận công trình</h3><p>Lên lịch giao theo tiến độ thi công, hỗ trợ khối lượng lớn.</p></li>
+            <li><span class="mono">03</span><h3>Quản lý theo dự án</h3><p>Các đợt giao hàng và các lần thanh toán được ghi vào cùng một dự án.</p></li>
+            <li><span class="mono">04</span><h3>Hỗ trợ sau bán hàng</h3><p>Nhân viên phụ trách dự án liên hệ sau khi giao và hỗ trợ bảo hành.</p></li>
+        </ol>
+
+        <div class="about-split mt-5">
+            <div class="panel">
+                <div class="block-title"><h2>Nhóm sản phẩm</h2><span class="mono">@nhom.Count nhóm</span></div>
+                <ul class="link-rows">
+                    @foreach (var n in nhom)
+                    {
+                        <li><a asp-controller="Product" asp-action="Index" asp-route-nhom="@n.TenNhomSP"><span class="code code-sp">@n.MaNhomSP</span>@n.TenNhomSP<i class="bi bi-arrow-right"></i></a></li>
+                    }
+                </ul>
+            </div>
+            <div class="panel">
+                <div class="block-title"><h2>Loại công trình phục vụ</h2></div>
+                <ul class="tag-list">
+                    @foreach (var l in loaiDuAn)
+                    {
+                        <li>@l</li>
+                    }
+                </ul>
+                <p class="text-muted small px-3 pb-3 mb-0">Khi lập dự án, bạn chọn một trong các loại trên. Đơn nhỏ lẻ chọn “Sửa chữa nhỏ”.</p>
+            </div>
+        </div>
+    </div>
+</section>

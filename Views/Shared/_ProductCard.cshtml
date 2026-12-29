@@ -1,0 +1,31 @@
+@model SanPhamVM
+@* Thẻ sản phẩm dùng chung: trang chủ, danh sách sản phẩm, sản phẩm liên quan *@
+@{
+    var sp = Model;
+    var phanTram = Math.Min(100, sp.SoLuongTon * 100 / 1000);
+    var lopTon = sp.HetHang ? "is-out" : (sp.TonThap ? "is-low" : "");
+}
+<article class="product-card">
+    <a asp-controller="Product" asp-action="Details" asp-route-id="@sp.MaSP" class="product-thumb" tabindex="-1" aria-hidden="true">
+        <img src="@sp.AnhHienThi" class="@(sp.CoAnhThat ? "anh-that" : null)" alt="" loading="lazy" onerror="this.onerror=null;this.src='@sp.AnhNhom'" />
+        @if (sp.TonThap)
+        {
+            <span class="flag">Sắp hết</span>
+        }
+    </a>
+    <div class="product-body">
+        <div class="product-brand"><b>@sp.TenThuongHieu</b><span>·</span><span>@sp.TenNuocSX</span></div>
+        <a asp-controller="Product" asp-action="Details" asp-route-id="@sp.MaSP" class="product-name">@sp.TenSP</a>
+        <div class="stock @lopTon">
+            <div class="stock-bar"><i style="width:@(Math.Max(4, phanTram))%"></i></div>
+            <span class="stock-text">@(sp.HetHang ? "Hết hàng" : "Còn " + DinhDang.So(sp.SoLuongTon) + " " + sp.DonViTinh)</span>
+        </div>
+        <div class="product-foot">
+            <div class="product-price">@DinhDang.So(sp.GiaBan) ₫ <small>/ @sp.DonViTinh</small></div>
+            <button type="button" class="add-cart js-add-cart" data-name="@sp.TenSP" data-ma="@sp.MaSP"
+                    aria-label="Thêm @sp.TenSP vào giỏ" title="Thêm vào giỏ" disabled="@sp.HetHang">
+                <i class="bi bi-bag-plus"></i>
+            </button>
+        </div>
+    </div>
+</article>

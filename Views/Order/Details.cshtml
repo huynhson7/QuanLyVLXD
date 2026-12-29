@@ -1,0 +1,241 @@
+﻿@model DuAnVM?
+@{
+    // DUAN + Chi_Tiet_Du_An + GIAOHANG + Chi_Tiet_Giao_Hang + THANHTOAN của khách đang đăng nhập (OrderController)
+    var ma = ViewData["Id"] as string ?? "";
+    var da = Model;
+    ViewData["Title"] = da == null ? "Không tìm thấy đơn hàng" : "Đơn hàng " + da.MaDuAn;
+    var buoc = new[] { "Mới tạo", "Đã xác nhận", "Đang giao", "Hoàn thành" };
+    var viTri = da == null ? -1 : Array.IndexOf(buoc, da.TrangThai);
+    string NgayBuoc(int i) => da == null ? "" : i switch
+    {
+        0 => da.NgayLap.ToString("dd/MM"),
+        2 => da.GiaoHang.OrderBy(g => g.NgayGiaoDuKien).Select(g => g.NgayGiaoDuKien.ToString("dd/MM")).FirstOrDefault() ?? "",
+        3 => da.TrangThai == NghiepVu.HoanThanh && da.GiaoHang.Count > 0 ? (da.GiaoHang.Max(g => g.NgayGiaoThucTe)?.ToString("dd/MM") ?? "") : "",
+        _ => ""
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
+}
+
+@if (da == null)
+{
+    <section class="cart-wrap">
+        <div class="container">
+            <div class="panel state is-error">
+                <div class="state-mark"><i class="bi bi-exclamation-octagon"></i></div>
+                <h3>Không tìm thấy đơn <span class="code code-da">@ma</span></h3>
+                <p>Mã dự án không đúng hoặc đơn không thuộc tài khoản của bạn.</p>
+                <a class="btn btn-primary mt-2" asp-action="Index">Về danh sách đơn hàng</a>
+            </div>
+        </div>
+    </section>
+    return;
+}
+
+<section class="title-block">
+    <div class="container">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a asp-action="Index">Đơn hàng</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">@da.MaDuAn</li>
+                </ol>
+            </nav>
+            <div class="od-head mt-2">
+                <span class="code code-da big">@da.MaDuAn</span>
+                <h1>@da.TenDuAn</h1>
+                <span class="status @da.CssTrangThai">@da.TrangThai</span>
+            </div>
+            <p>@da.LoaiDuAn · @da.DiaChiDuAn</p>
+            @if (da.KhachDuocSua)
+            {
+                <button type="button" class="btn btn-line btn-sm" id="btnHuyDon" data-ma="@da.MaDuAn"><i class="bi bi-x-circle"></i> Hủy đơn hàng</button>
+            }
+        </div>
+        <dl class="tb-meta">
+            <div><dt>Giá trị</dt><dd class="money">@DinhDang.Tien(da.TongTien)</dd></div>
+            <div><dt>Còn lại</dt><dd class="money">@DinhDang.Tien(da.ConLai)</dd></div>
+        </dl>
+    </div>
+</section>
+
+<section class="cart-wrap">
+    <div class="container">
+        @if (da.TrangThai == "Đã hủy")
+        {
+            <div class="od-cancel">
+                <i class="bi bi-x-octagon fs-4"></i>
+                <div><b>Dự án đã bị hủy</b><span>@da.MoTa Bạn có thể đặt lại từ trang sản phẩm hoặc liên hệ cửa hàng.</span></div>
+            </div>
+        }
+        else
+        {
+            <ol class="od-steps" aria-label="Tiến độ đơn hàng">
+                @for (int i = 0; i < buoc.Length; i++)
+                {
+                    var cls = i < viTri || da.TrangThai == "Hoàn thành" ? "done" : (i == viTri ? "now" : "");
+                    <li class="@cls" aria-current="@(i == viTri ? "step" : null)">
+                        <span class="mono">@((i + 1).ToString("00"))</span>
+                        <b>@buoc[i]</b>
+                        <span class="mono">@NgayBuoc(i)</span>
+                    </li>
+                }
+            </ol>
+        }
+
+        <div class="od-grid">
+            <div>
+                <!-- Vật tư của dự án (Chi_Tiet_Du_An) -->
+                <div class="panel">
+                    <div class="block-title"><h2>Vật tư</h2><span class="mono">@da.ChiTiet.Count mặt hàng</span></div>
+                    <div class="table-responsive">
+                        <table class="table dtable">
+                            <thead><tr><th>Mã SP</th><th>Sản phẩm</th><th class="text-end">Số lượng</th><th class="text-end">Đã giao</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th></tr></thead>
+                            <tbody>
+                                @foreach (var c in da.ChiTiet)
+                                {
+                                    <tr>
+                                        <td><span class="code code-sp">@c.MaSP</span></td>
+                                        <td><a class="row-link" asp-controller="Product" asp-action="Details" asp-route-id="@c.MaSP">@c.TenSP</a></td>
+                                        <td class="text-end num">@DinhDang.So(c.SoLuongBan) <span class="unit">@c.DonViTinh</span></td>
+                                        <td class="text-end num">@DinhDang.So(c.SoLuongDaGiao)</td>
+                                        <td class="text-end money">@DinhDang.So(c.DonGiaBan)</td>
+                                        <td class="text-end money">@DinhDang.So(c.ThanhTien)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot><tr><td colspan="5">Tổng giá trị</td><td class="text-end money">@DinhDang.Tien(da.TongTien)</td></tr></tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Các đợt giao (GIAOHANG + Chi_Tiet_Giao_Hang) -->
+                <div class="panel">
+                    <div class="block-title"><h2>Các đợt giao hàng</h2><span class="mono">@da.SoDotDaGiao / @da.GiaoHang.Count đã giao</span></div>
+                    @if (da.GiaoHang.Count == 0)
+                    {
+                        <div class="state">
+                            <div class="state-mark"><i class="bi bi-truck"></i></div>
+                            <h4>Chưa có lịch giao</h4>
+                            <p>@(da.TrangThai == "Đã hủy" ? "Dự án đã hủy nên không có đợt giao." : "Cửa hàng sẽ lập lịch các đợt giao sau khi xác nhận dự án.")</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <ol class="ship">
+                            @foreach (var g in da.GiaoHang.OrderBy(g => g.NgayGiaoDuKien))
+                            {
+                                var cls = g.TrangThaiGiaoHang == "Đã giao" ? "is-done" : (g.TrangThaiGiaoHang == "Đang giao" ? "is-now" : "");
+                                <li class="@cls">
+                                    <div class="ship-head">
+                                        <span class="code code-gh">@g.MaGiaoHang</span>
+                                        <span class="status @NghiepVu.Css(g.TrangThaiGiaoHang)">@g.TrangThaiGiaoHang</span>
+                                        <span class="dates">Dự kiến @g.NgayGiaoDuKien.ToString("dd/MM/yyyy")@(g.NgayGiaoThucTe.HasValue ? " · Thực tế " + g.NgayGiaoThucTe.Value.ToString("dd/MM/yyyy") : "")</span>
+                                        @if (g.TreHen)
+                                        {
+                                            <span class="late"><i class="bi bi-exclamation-triangle"></i> Trễ hẹn</span>
+                                        }
+                                    </div>
+                                    <ul class="ship-items">
+                                        @foreach (var ct in g.ChiTiet)
+                                        {
+                                            <li><span><span class="code code-sp">@ct.MaSP</span> @ct.TenSP</span><span class="num">@DinhDang.So(ct.SoLuongGiao) @ct.DonViTinh</span></li>
+                                        }
+                                    </ul>
+                                </li>
+                            }
+                        </ol>
+                    }
+                </div>
+            </div>
+
+            <aside>
+                <!-- Thanh toán nhiều đợt (THANHTOAN) -->
+                <div class="panel">
+                    <div class="block-title"><h2>Thanh toán</h2><span class="mono">@da.ThanhToan.Count lần</span></div>
+                    <div class="payhead">
+                        <span class="lbl">Đã thanh toán</span>
+                        <div class="big money">@DinhDang.Tien(da.DaThanhToan)</div>
+                        <div class="paid-bar"><i style="width:@da.PhanTramThanhToan%"></i></div>
+                        <div class="row2"><span>@da.PhanTramThanhToan% giá trị dự án</span><span>Còn lại <b>@DinhDang.Tien(da.ConLai)</b></span></div>
+                    </div>
+                    @if (da.ThanhToan.Count > 0)
+                    {
+                        <ul class="paylist">
+                            @foreach (var t in da.ThanhToan.OrderBy(t => t.NgayThanhToan))
+                            {
+                                <li>
+                                    <span class="code code-tt">@t.MaThanhToan</span>
+                                    <div><div class="meta">@t.NgayThanhToan.ToString("dd/MM/yyyy") · @t.PhuongThuc</div></div>
+                                    <span class="money">@DinhDang.So(t.SoTien)</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p class="text-muted small px-3 pb-3 mb-0">Chưa có lần thanh toán nào. Bạn có thể trả tiền mặt hoặc chuyển khoản khi nhận hàng.</p>
+                    }
+                </div>
+
+                <div class="panel">
+                    <div class="block-title"><h2>Thông tin dự án</h2></div>
+                    <dl class="info-list">
+                        <div><dt>Ngày lập</dt><dd class="num">@da.NgayLap.ToString("dd/MM/yyyy")</dd></div>
+                        <div><dt>Thi công</dt><dd class="num">@(da.NgayBatDau?.ToString("dd/MM/yyyy") ?? "—") → @(da.NgayKetThuc?.ToString("dd/MM/yyyy") ?? "—")</dd></div>
+                        <div><dt>Phụ trách</dt><dd>@(da.TenNhanVien ?? "Chưa phân công")</dd></div>
+                        <div><dt>Người nhận</dt><dd>@da.TenKhachHang · <span class="mono">@da.SoDienThoai</span></dd></div>
+                        @if (!string.IsNullOrEmpty(da.MoTa))
+                        {
+                            <div><dt>Ghi chú</dt><dd>@da.MoTa</dd></div>
+                        }
+                    </dl>
+                </div>
+
+                @if (da.TrangThai == NghiepVu.HoanThanh)
+                {
+                    // Chăm sóc khách hàng sau mua: dự án đã giao đủ thì hiện các kênh hỗ trợ kèm mã đơn
+                    var ngayXong = da.GiaoHang.Max(g => g.NgayGiaoThucTe);
+                    var tieuDe = Uri.EscapeDataString("Hỗ trợ sau mua - đơn " + da.MaDuAn);
+                    <div class="panel">
+                        <div class="block-title"><h2>Hỗ trợ sau mua</h2><span class="mono">@da.MaDuAn</span></div>
+                        <div class="px-3 pb-3">
+                            <p class="small mb-2">
+                                Dự án đã giao đủ@(ngayXong.HasValue ? " ngày " + ngayXong.Value.ToString("dd/MM/yyyy") : "").
+                                Nếu sản phẩm lỗi, giao sai chủng loại hoặc cần hướng dẫn thi công, bảo quản, hãy báo cửa hàng kèm mã đơn <b>@da.MaDuAn</b> và hình ảnh sản phẩm.
+                            </p>
+                            <div class="d-grid gap-2">
+                                <a class="btn btn-primary btn-sm" asp-controller="Home" asp-action="Contact" asp-route-chuDe="Bảo hành, đổi trả" asp-route-ma="@da.MaDuAn"><i class="bi bi-shield-check me-1"></i>Gửi yêu cầu bảo hành, đổi trả</a>
+                                <a class="btn btn-line btn-sm" href="tel:0777671149"><i class="bi bi-telephone me-1"></i>Gọi 0777 671 149</a>
+                                <a class="btn btn-line btn-sm" href="https://zaloapp.com/qr/p/7p4gsfmcohvt"><i class="bi bi-chat-dots me-1"></i>Nhắn Zalo cửa hàng</a>
+                                <a class="btn btn-line btn-sm" href="mailto:thiensonhuynh58&#64;gmail.com?subject=@tieuDe"><i class="bi bi-envelope me-1"></i>Gửi email</a>
+                            </div>
+                            <a class="small d-inline-block mt-2" asp-controller="Help" asp-action="Warranty">Xem chính sách bảo hành <i class="bi bi-arrow-right"></i></a>
+                        </div>
+                    </div>
+                }
+            </aside>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        // Khách tự hủy đơn khi cửa hàng chưa xác nhận (trạng thái "Mới tạo")
+        (function () {
+            var btn = document.getElementById('btnHuyDon');
+            if (!btn) { return; }
+            btn.addEventListener('click', function () {
+                window.confirmBox('Dự án ' + btn.dataset.ma + ' sẽ chuyển sang trạng thái "Đã hủy". Thao tác này không hoàn tác được.', function () {
+                    window.guiPost('/Order/Huy', { id: btn.dataset.ma }).then(function (kq) {
+                        window.showToast(kq.thongBao, false);
+                        if (kq.ok) { setTimeout(function () { location.reload(); }, 800); }
+                    });
+                }, 'Hủy đơn hàng?', 'Hủy đơn');
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,57 @@
+@{
+    ViewData["Title"] = "Điều khoản sử dụng";
+    ViewData["Trang"] = "Terms";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
+}
+
+<section class="title-block">
+    <div class="container">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item">Hỗ trợ</li>
+                    <li class="breadcrumb-item active" aria-current="page">Điều khoản sử dụng</li>
+                </ol>
+            </nav>
+            <h1>Điều khoản sử dụng</h1>
+            <p>Quy định khi đăng ký tài khoản, đặt hàng và thanh toán.</p>
+        </div>
+        <dl class="tb-meta">
+            <div><dt>Số mục</dt><dd class="num">05</dd></div>
+            <div><dt>Cập nhật</dt><dd class="num">12/2026</dd></div>
+        </dl>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        <div class="doc-grid">
+            <partial name="~/Views/Help/_HelpNav.cshtml" />
+            <article class="doc">
+                <h3>Chấp nhận điều khoản</h3>
+                <p>Khi đăng ký tài khoản và sử dụng website VLXD Store, bạn đồng ý tuân thủ các điều khoản được nêu tại trang này.</p>
+
+                <h3>Tài khoản người dùng</h3>
+                <ul>
+                    <li>Thông tin đăng ký phải chính xác và được cập nhật khi có thay đổi.</li>
+                    <li>Bạn chịu trách nhiệm bảo mật tên đăng nhập và mật khẩu của mình.</li>
+                    <li>Cửa hàng có quyền khóa tài khoản khi phát hiện hành vi gian lận hoặc vi phạm.</li>
+                </ul>
+
+                <h3>Đặt hàng và thanh toán</h3>
+                <p>Đơn hàng chỉ có hiệu lực sau khi được nhân viên xác nhận. Giá và tình trạng tồn kho có thể thay đổi, cửa hàng sẽ thông báo cho khách nếu có điều chỉnh trước khi giao hàng.</p>
+
+                <h3>Giao hàng, bảo hành</h3>
+                <p>Việc giao hàng, đổi trả và bảo hành được thực hiện theo <a asp-controller="Help" asp-action="Delivery">Chính sách giao hàng</a> và <a asp-controller="Help" asp-action="Warranty">Chính sách bảo hành</a>.</p>
+
+                <h3>Thay đổi điều khoản</h3>
+                <p>Cửa hàng có thể cập nhật điều khoản khi cần thiết. Phiên bản mới có hiệu lực kể từ lúc được đăng trên website.</p>
+    
+            </article>
+        </div>
+    </div>
+</section>

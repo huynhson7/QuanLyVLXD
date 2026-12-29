@@ -1,0 +1,158 @@
+@model SanPhamVM?
+@{
+    // SANPHAM theo MaSP (join NHOMSANPHAM, THUONGHIEU, NUOCSANXUAT), ProductController đọc từ CSDL
+    var maSP = ViewData["Id"] as string ?? "";
+    var sp = Model;
+    ViewData["Title"] = sp?.TenSP ?? "Không tìm thấy sản phẩm";
+    var nhom = ViewBag.Nhom as NhomSanPhamVM;
+    var lienQuan = ViewBag.LienQuan as List<SanPhamVM> ?? new List<SanPhamVM>();
+    var lopTon = sp == null ? "" : (sp.HetHang ? "is-out" : (sp.TonThap ? "is-low" : ""));
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/product-detail.css" asp-append-version="true" />
+}
+
+@if (sp == null)
+{
+    <!-- Trạng thái lỗi: mã sản phẩm không tồn tại -->
+    <section class="section">
+        <div class="container">
+            <div class="panel state is-error">
+                <div class="state-mark"><i class="bi bi-exclamation-octagon"></i></div>
+                <h3>Không tìm thấy sản phẩm <span class="code code-sp">@maSP</span></h3>
+                <p>Sản phẩm có thể đã ngừng kinh doanh hoặc mã không đúng. Hãy quay lại danh mục để tìm sản phẩm khác.</p>
+                <a class="btn btn-primary mt-2" asp-controller="Product" asp-action="Index">Về danh mục sản phẩm</a>
+            </div>
+        </div>
+    </section>
+    return;
+}
+
+<section class="pd">
+    <div class="container">
+        <nav aria-label="breadcrumb" class="pd-crumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                <li class="breadcrumb-item"><a asp-controller="Product" asp-action="Index">Sản phẩm</a></li>
+                <li class="breadcrumb-item"><a asp-controller="Product" asp-action="Index" asp-route-nhom="@sp.TenNhomSP">@sp.TenNhomSP</a></li>
+                <li class="breadcrumb-item active" aria-current="page">@sp.MaSP</li>
+            </ol>
+        </nav>
+
+        <div class="pd-grid">
+            <!-- Ảnh sản phẩm (cột HinhAnh) -->
+            <figure class="pd-media">
+                <img src="@sp.AnhHienThi" class="@(sp.CoAnhThat ? "anh-that" : null)" alt="@sp.TenSP" onerror="this.onerror=null;this.src='@sp.AnhNhom'" />
+                <figcaption>
+                    <span class="code code-sp">@sp.MaSP</span>
+                    <span class="mono">@sp.TenNhomSP</span>
+                </figcaption>
+            </figure>
+
+            <!-- Phiếu thông tin + mua hàng -->
+            <div class="pd-info">
+                <div class="product-brand"><b>@sp.TenThuongHieu</b><span>·</span><span>@sp.TenNuocSX</span></div>
+                <h1>@sp.TenSP</h1>
+                <p class="pd-desc">@sp.MoTa</p>
+
+                <div class="pd-price">
+                    <div>
+                        <span class="lbl">Giá bán</span>
+                        <div class="val"><span class="money" id="donGia" data-gia="@sp.GiaBan.ToString(System.Globalization.CultureInfo.InvariantCulture)">@DinhDang.So(sp.GiaBan)</span> ₫ <small>/ @sp.DonViTinh</small></div>
+                    </div>
+                    <div class="stock @lopTon">
+                        <span class="lbl">Tồn kho</span>
+                        <div class="stock-bar"><i style="width:@(Math.Max(4, Math.Min(100, sp.SoLuongTon / 10)))%"></i></div>
+                        <span class="stock-text">@(sp.HetHang ? "Hết hàng" : (sp.TonThap ? "Sắp hết · còn " : "Còn ") + DinhDang.So(sp.SoLuongTon) + " " + sp.DonViTinh)</span>
+                    </div>
+                </div>
+
+                <!-- Chọn số lượng, tạm tính thành tiền ngay -->
+                <div class="pd-buy">
+                    <label class="form-label" for="soLuong">Số lượng</label>
+                    <div class="stepper">
+                        <button type="button" data-step="-1" aria-label="Giảm"><i class="bi bi-dash-lg"></i></button>
+                        <input type="number" id="soLuong" name="soLuong" value="1" min="1" max="@sp.SoLuongTon" inputmode="numeric" disabled="@sp.HetHang" />
+                        <span class="unit">@sp.DonViTinh</span>
+                        <button type="button" data-step="1" aria-label="Tăng"><i class="bi bi-plus-lg"></i></button>
+                    </div>
+                    <div class="pd-sum">
+                        <span class="lbl">Tạm tính</span>
+                        <span class="money" id="tamTinh">@DinhDang.So(sp.GiaBan) ₫</span>
+                    </div>
+                    <div class="qty-msg" id="qtyMsg" hidden>Chỉ còn @DinhDang.So(sp.SoLuongTon) @sp.DonViTinh trong kho.</div>
+                    <div class="pd-actions">
+                        <!-- Mua ngay: chuyển thẳng sang trang Đặt hàng với sản phẩm và số lượng đang chọn -->
+                        <a asp-controller="Order" asp-action="Checkout" asp-route-sp="@sp.MaSP" asp-route-soluong="1"
+                           class="btn btn-accent btn-lg @(sp.HetHang ? "disabled" : "")" id="muaNgay" aria-disabled="@(sp.HetHang ? "true" : null)">
+                            <i class="bi bi-lightning-charge"></i> Mua ngay
+                        </a>
+                        <button type="button" class="btn btn-line btn-lg js-add-cart" data-name="@sp.TenSP" data-ma="@sp.MaSP" data-qty-input="soLuong" disabled="@sp.HetHang">
+                            <i class="bi bi-bag-plus"></i> Thêm vào giỏ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Thông số: đúng các cột có trong CSDL -->
+                <dl class="spec">
+                    <div><dt>Mã sản phẩm</dt><dd><span class="code code-sp">@sp.MaSP</span></dd></div>
+                    <div><dt>Nhóm sản phẩm</dt><dd>@sp.TenNhomSP</dd></div>
+                    <div><dt>Thương hiệu</dt><dd>@sp.TenThuongHieu</dd></div>
+                    <div><dt>Nước sản xuất</dt><dd>@sp.TenNuocSX</dd></div>
+                    <div><dt>Đơn vị tính</dt><dd><span class="unit">@sp.DonViTinh</span></dd></div>
+                </dl>
+            </div>
+        </div>
+
+        <!-- Thông tin nhóm + chính sách -->
+        <div class="pd-notes">
+            <article>
+                <span class="eyebrow"><b>A</b> Thông tin nhóm @sp.TenNhomSP</span>
+                <p>@nhom?.ThongTinChiTiet Kiểm tra mã lô và quy cách trước khi thi công; cửa hàng hỗ trợ tư vấn số lượng theo diện tích, chiều dài hoặc số bộ cần dùng.</p>
+            </article>
+            <article>
+                <span class="eyebrow"><b>B</b> Giao hàng &amp; bảo hành</span>
+                <ul>
+                    <li>Giao tận công trình; đơn dự án có thể chia nhiều đợt theo ngày giao dự kiến.</li>
+                    <li>Kiểm tra hàng khi nhận, đổi trả trong 7 ngày nếu lỗi do nhà sản xuất.</li>
+                    <li>Thanh toán tiền mặt hoặc chuyển khoản, có thể trả theo nhiều đợt.</li>
+                </ul>
+            </article>
+        </div>
+    </div>
+</section>
+
+<section class="section section-white">
+    <div class="container">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow"><b>+</b> Dùng kèm</span>
+                <h2>Sản phẩm liên quan</h2>
+            </div>
+            <a class="link-arrow" asp-controller="Product" asp-action="Index" asp-route-nhom="@sp.TenNhomSP">Cùng nhóm @sp.TenNhomSP <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="row g-3">
+            @foreach (var lq in lienQuan)
+            {
+                <div class="col-6 col-lg-3"><partial name="_ProductCard" model="lq" /></div>
+            }
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/product-detail.js" asp-append-version="true"></script>
+    <script>
+        // Nút "Mua ngay": gửi kèm số lượng khách đang chọn
+        (function () {
+            var mua = document.getElementById('muaNgay'), sl = document.getElementById('soLuong');
+            if (!mua || !sl) { return; }
+            mua.addEventListener('click', function () {
+                var url = new URL(mua.href, location.origin);
+                url.searchParams.set('soluong', Math.max(1, parseInt(sl.value, 10) || 1));
+                mua.href = url.pathname + url.search;
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,44 @@
+/* Trang tài khoản: Đăng nhập, Đăng ký, Quên mật khẩu */
+.auth-wrap { padding: 48px 0 72px; }
+.auth-card {
+    display: grid; grid-template-columns: 5fr 7fr;
+    background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-lg);
+    overflow: hidden; max-width: 1040px; margin: 0 auto;
+}
+.auth-side {
+    padding: 40px 36px; border-right: 1px solid var(--c-border);
+     display: flex; flex-direction: column; gap: 18px;
+}
+.auth-side h2 { font-size: 1.6rem; margin: 18px 0 0; }
+.auth-side p { color: var(--c-muted); margin: 0; }
+.auth-points { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 14px; }
+.auth-points li { display: grid; grid-template-columns: 36px 1fr; gap: 10px; align-items: start; }
+.auth-points .mono {
+    display: inline-grid; place-items: center; width: 32px; height: 32px;
+    border: 1px solid var(--c-primary); color: var(--c-primary); border-radius: var(--r-sm); font-size: .8rem; background: var(--c-surface);
+}
+.auth-points b { display: block; color: var(--c-heading); }
+.auth-points div { color: var(--c-muted); font-size: .92rem; }
+.auth-foot { margin-top: auto; font-size: .75rem; color: var(--c-muted); }
+
+.auth-main { padding: 44px 48px; }
+.auth-main h1 { font-size: 2rem; margin: 6px 0 6px; }
+.auth-sub { color: var(--c-muted); margin-bottom: 24px; }
+.auth-form .field { margin-bottom: 16px; }
+.auth-form fieldset { border: 0; padding: 0; margin: 0 0 22px; }
+.auth-form legend {
+    float: left; width: 100%; padding: 0 0 8px; margin-bottom: 14px;
+    font-size: .72rem; color: var(--c-muted);
+    border-bottom: 1px solid var(--c-border);
+}
+.auth-form legend + * { clear: both; }
+.label-row { display: flex; justify-content: space-between; align-items: baseline; }
+
+@media (max-width: 991.98px) {
+    .auth-card { grid-template-columns: 1fr; }
+    .auth-side { border-right: 0; border-bottom: 1px solid var(--c-border); padding: 24px; }
+    .auth-side .auth-points, .auth-side .auth-foot, .auth-side > p { display: none; }
+    .auth-side h2 { margin-top: 6px; font-size: 1.25rem; }
+    .auth-main { padding: 28px 24px; }
+}
+@media (max-width: 575.98px) { .auth-wrap { padding: 20px 0 48px; } }

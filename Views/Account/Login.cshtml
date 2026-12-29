@@ -1,0 +1,62 @@
+@{
+    ViewData["Title"] = "Đăng nhập";
+    ViewData["AuthSideTitle"] = "Chào mừng bạn quay lại";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+}
+
+<section class="auth-wrap">
+    <div class="container">
+        <div class="auth-card">
+            <partial name="_AuthSide" />
+
+            <div class="auth-main">
+                <span class="eyebrow">Tài khoản</span>
+                <h1>Đăng nhập</h1>
+                <p class="auth-sub">Chưa có tài khoản? <a asp-action="Register">Đăng ký ngay</a></p>
+
+                @if (TempData["ThongBao"] != null)
+                {
+                    <div class="alert alert-success"><i class="bi bi-check-circle me-2"></i>@TempData["ThongBao"]</div>
+                }
+                @if (ViewBag.Loi != null)
+                {
+                    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-octagon me-2"></i>@ViewBag.Loi</div>
+                }
+
+                <form class="auth-form js-validate" method="post" asp-controller="Account" asp-action="Login" novalidate>
+                    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                    <div class="field">
+                        <label for="TenDangNhap" class="form-label">Tên đăng nhập</label>
+                        <input type="text" class="form-control" id="TenDangNhap" name="TenDangNhap" autocomplete="username" value="@ViewBag.TenDangNhap"
+                               placeholder="vd: nguyenvana" required />
+                        <div class="invalid-feedback">Vui lòng nhập tên đăng nhập.</div>
+                    </div>
+                    <div class="field">
+                        <div class="label-row">
+                            <label for="MatKhau" class="form-label">Mật khẩu</label>
+                            <a asp-action="ForgotPassword" class="small">Quên mật khẩu?</a>
+                        </div>
+                        <div class="pw">
+                            <input type="password" class="form-control" id="MatKhau" name="MatKhau" autocomplete="current-password"
+                                   placeholder="Nhập mật khẩu" required />
+                            <button type="button" class="pw-toggle" aria-label="Hiện mật khẩu"><i class="bi bi-eye"></i></button>
+                        </div>
+                        <div class="invalid-feedback">Vui lòng nhập mật khẩu.</div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="GhiNho" name="GhiNho" value="true" />
+                        <label class="form-check-label" for="GhiNho">Ghi nhớ đăng nhập</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg w-100">Đăng nhập <i class="bi bi-arrow-right"></i></button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/form-check.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,195 @@
+/* =====================================================================
+   tokens.css — HỆ THỐNG THIẾT KẾ "BẢN VẼ THI CÔNG"
+   Dùng chung cho phía khách hàng (site.css) và khu quản trị (admin.css).
+   Mọi màu, cỡ chữ, khoảng cách đều lấy từ biến ở đây, không viết mã màu trực tiếp.
+   ===================================================================== */
+
+:root {
+    /* ---------- 1. Color tokens ---------- */
+    --c-bg: #F7F6F2;          /* Trắng đá vôi ấm - nền trang */
+    --c-bg-deep: #EFEDE6;     /* Nền vùng phụ, ô lưới bản vẽ */
+    --c-surface: #FFFFFF;     /* Trắng ngà - bề mặt khối nội dung */
+    --c-primary: #2D4A3E;     /* Xanh rêu kiến trúc - màu nhận diện */
+    --c-primary-700: #223A30;
+    --c-primary-900: #16261F;
+    --c-primary-100: #DCE5E0;
+    --c-primary-50: #EEF3F0;
+    --c-secondary: #C85A32;   /* Cam đất nung - chỉ dùng cho điểm nhấn */
+    --c-secondary-700: #A84A28;
+    --c-secondary-50: #FBEFE9;
+    --c-accent: #E09F3E;      /* Vàng hổ phách - chỉ dành cho cảnh báo */
+    --c-accent-700: #8A5A12;  /* Chữ trên nền vàng nhạt (đủ tương phản) */
+    --c-accent-50: #FCF3E3;
+    --c-danger: #A8322A;
+    --c-danger-50: #F8E9E7;
+    --c-border: #E2E0D8;      /* Xám xi măng nhạt */
+    --c-border-strong: #CBC8BD;
+    --c-heading: #1E201E;     /* Than chì */
+    --c-text: #33373A;
+    --c-muted: #5C615E;       /* Xám đá */
+    --c-subtle: #8A8F8B;
+
+    /* ---------- 2. Typography scale (tỉ lệ 1.2) ---------- */
+    --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: var(--font-sans);   /* một font duy nhất; số dùng chữ số đều cột (tabular-nums) */
+    --fs-xs: .75rem;    /* 12 - nhãn phụ, mã */
+    --fs-sm: .8125rem;  /* 13 - bảng, chú thích */
+    --fs-base: .9375rem;/* 15 - nội dung */
+    --fs-md: 1.0625rem; /* 17 */
+    --fs-lg: 1.25rem;   /* 20 - tiêu đề khối */
+    --fs-xl: 1.625rem;  /* 26 - tiêu đề trang */
+    --fs-2xl: 2.25rem;  /* 36 */
+    --fs-3xl: 3.25rem;  /* 52 - tiêu đề banner */
+
+    /* ---------- 3. Spacing (bội số 4px) ---------- */
+    --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px;
+    --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px; --sp-16: 64px; --sp-20: 80px;
+
+    /* ---------- 4. Hình khối ---------- */
+    --r-sm: 6px; --r: 8px; --r-lg: 12px;
+    --shadow-sm: 0 1px 2px rgba(30, 32, 30, .04), 0 4px 16px -8px rgba(30, 32, 30, .10);
+    --line: 1px solid var(--c-border);
+    --line-strong: 1px solid var(--c-border-strong);
+    --shadow-pop: 0 12px 32px -12px rgba(30, 32, 30, .28); /* chỉ cho menu, ngăn kéo */
+    --focus: 0 0 0 3px rgba(45, 74, 62, .28);
+    --ease: cubic-bezier(.2, .7, .2, 1);
+    --grid-step: 24px;   /* lưới bản vẽ */
+}
+
+/* Lưới nền kiểu giấy bản vẽ (dùng cho vùng trang trí có chủ đích) */
+.u-drawing-grid { background: var(--c-primary-50); }
+
+/* ---------- Mã định danh dạng "con dấu" ----------
+   .code      : mã chung (KH, NV, TH...)
+   .code-sp   : mã sản phẩm - viền xanh rêu
+   .code-da   : mã dự án/đơn hàng - viền đất nung
+   .code-tt / .code-gh : mã thanh toán / giao hàng */
+.code {
+    display: inline-flex; align-items: center; font-size: var(--fs-xs); font-weight: 600; line-height: 1;
+    padding: 5px 8px; border-radius: 6px; color: var(--c-muted); background: var(--c-bg-deep);
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.code-sp { color: var(--c-primary); background: var(--c-primary-50); }
+.code-da { color: var(--c-secondary-700); background: var(--c-secondary-50); }
+
+/* Chip đơn vị tính */
+.unit { font-size: .85em; color: var(--c-muted); font-weight: 500; }
+
+/* Số liệu dùng chữ số đều cột */
+.num, .money { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+.money { font-weight: 600; }
+
+/* ---------- Status badge kiểu Soft Outline ---------- */
+.status {
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    font-size: var(--fs-xs); font-weight: 600; line-height: 1;
+    padding: 5px 9px 5px 8px; border-radius: 999px; border: 1px solid currentColor;
+    background: var(--c-surface);
+}
+.status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.status-moitao   { color: var(--c-muted);  background: var(--c-bg); }
+.status-daxacnhan{ color: var(--c-primary); background: var(--c-primary-50); }
+.status-danggiao { color: var(--c-accent-700); background: var(--c-accent-50); }
+.status-danggiao::before { animation: pulse-dot 1.6s ease-in-out infinite; }
+.status-hoanthanh{ color: #2F6B4F; background: #EAF4EE; }
+.status-dahuy    { color: var(--c-danger); background: var(--c-danger-50); }
+@keyframes pulse-dot { 50% { opacity: .3; } }
+
+/* ---------- Thanh đo tồn kho ---------- */
+.stock { display: grid; gap: 4px; min-width: 96px; }
+.stock-bar { height: 4px; background: var(--c-bg-deep); border-radius: 2px; overflow: hidden; }
+.stock-bar > i { display: block; height: 100%; background: var(--c-primary); border-radius: 2px; }
+.stock.is-low .stock-bar > i { background: var(--c-accent); }
+.stock.is-out .stock-bar > i { background: var(--c-danger); }
+.stock-text { font-size: var(--fs-xs); color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.stock.is-low .stock-text { color: var(--c-accent-700); font-weight: 600; }
+.stock.is-out .stock-text { color: var(--c-danger); font-weight: 600; }
+
+/* ---------- Trạng thái tải (skeleton) ---------- */
+.skeleton {
+    background: linear-gradient(90deg, var(--c-bg-deep) 25%, #F6F4EE 50%, var(--c-bg-deep) 75%);
+    background-size: 200% 100%; animation: shimmer 1.3s linear infinite; border-radius: var(--r-sm);
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* ---------- Trạng thái rỗng / lỗi ---------- */
+.state {
+    display: grid; justify-items: center; text-align: center; gap: var(--sp-2);
+    padding: var(--sp-12) var(--sp-6); color: var(--c-muted);
+}
+.state-mark {
+    width: 64px; height: 64px; display: grid; place-items: center; margin-bottom: var(--sp-2);
+    border: 1px solid var(--c-border-strong); border-radius: var(--r-lg);
+    font-size: 26px; color: var(--c-primary); background: var(--c-surface);
+}
+.state.is-error .state-mark { color: var(--c-danger); border-color: rgba(168, 50, 42, .4); }
+.state h3, .state h4 { font-size: var(--fs-md); color: var(--c-heading); margin: 0; font-weight: 700; }
+.state p { margin: 0; max-width: 42ch; font-size: var(--fs-sm); }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* ---------- Bảng dữ liệu (dùng chung) ----------
+   Hàng cao vừa phải, tiêu đề cột chữ nhỏ in hoa kiểu bảng thống kê vật tư,
+   hàng có viền mảnh, rê chuột tô nền nhẹ */
+.dtable { --bs-table-bg: transparent; --bs-table-hover-bg: var(--c-primary-50); margin: 0; font-size: var(--fs-sm); color: var(--c-text); }
+.dtable > thead th {
+    font-family: var(--font-mono); font-size: 12px; font-weight: 500;
+    color: var(--c-muted); background: var(--c-bg); border-bottom: var(--line-strong); padding: 10px 14px; white-space: nowrap;
+    position: sticky; top: 0; z-index: 1;
+}
+.dtable > tbody td { padding: 12px 14px; border-bottom: var(--line); vertical-align: middle; }
+.dtable > tbody tr:last-child td { border-bottom: 0; }
+.dtable > tbody tr { transition: background .12s; }
+.dtable > tbody tr:hover { background: var(--c-primary-50); }
+.dtable .sub { font-size: var(--fs-xs); color: var(--c-muted); margin-top: 2px; }
+.dtable .row-link { color: var(--c-heading); font-weight: 600; text-decoration: none; }
+.dtable .row-link:hover { color: var(--c-primary); text-decoration: underline; }
+.dtable tfoot td { padding: 12px 14px; background: var(--c-bg); border-top: var(--line-strong); font-weight: 700; color: var(--c-heading); }
+
+/* ---------- Hộp thoại và ngăn kéo ---------- */
+.modal-content { border: var(--line-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); }
+.modal-header { border-bottom: var(--line); padding: 16px 20px; }
+.modal-footer { border-top: var(--line); padding: 12px 20px; background: var(--c-bg); border-radius: 0 0 var(--r-lg) var(--r-lg); }
+.modal-title { font-size: var(--fs-md); font-weight: 700; }
+.modal-backdrop.show { opacity: .35; }
+.confirm-box .modal-body { padding: 24px 20px 16px; }
+.confirm-box h5 { font-size: var(--fs-md); margin: 12px 0 6px; }
+.confirm-box p { color: var(--c-muted); font-size: .875rem; margin: 0; }
+.confirm-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r); background: var(--c-danger-50); color: var(--c-danger); font-size: 1.2rem; }
+.confirm-box .modal-footer { justify-content: stretch; gap: 8px; }
+.confirm-box .modal-footer .btn { flex: 1; margin: 0; }
+.btn-danger { --bs-btn-bg: var(--c-danger); --bs-btn-border-color: var(--c-danger); --bs-btn-hover-bg: #8E2A23; --bs-btn-hover-border-color: #8E2A23; }
+.offcanvas { border-left: var(--line-strong) !important; }
+.offcanvas-header { border-bottom: var(--line); }
+
+/* Nhãn nhỏ phía trên một con số */
+.lbl { display: block; font-size: var(--fs-xs); color: var(--c-muted); margin-bottom: 4px; font-weight: 500; }
+.block-title { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: var(--line); }
+.block-title h2 { font-size: var(--fs-md); margin: 0; }
+.block-title .mono { font-size: 12px; color: var(--c-muted); }
+.text-heading { color: var(--c-heading); }
+
+/* Ô mật khẩu có nút hiện/ẩn, lỗi theo từng ô (dùng với js/form-check.js) */
+.pw { position: relative; }
+.pw .form-control { padding-right: 44px; }
+.pw-toggle {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    width: 36px; height: 36px; border: 0; background: none; color: var(--c-muted); border-radius: var(--r-sm);
+}
+.pw-toggle:hover { color: var(--c-primary); }
+.pw-toggle:focus-visible { box-shadow: var(--focus); outline: none; }
+/* invalid-feedback nằm ngoài .pw nên cần hiện thủ công */
+.field.is-invalid .invalid-feedback { display: block; }
+.field.is-invalid .form-control { border-color: var(--c-danger); }
+
+.pw-meter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+.pw-meter i { height: 4px; border-radius: 2px; background: var(--c-border); transition: background .2s; }
+.pw-meter[data-level="1"] i:nth-child(-n+1) { background: var(--c-secondary); }
+.pw-meter[data-level="2"] i:nth-child(-n+2) { background: var(--c-accent); }
+.pw-meter[data-level="3"] i { background: var(--c-primary); }
+
+
+/* Mọi chữ số đều cột, cùng một font */
+.mono { font-variant-numeric: tabular-nums; }

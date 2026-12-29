@@ -1,0 +1,50 @@
+@{
+    ViewData["Title"] = "Hướng dẫn đặt hàng";
+    ViewData["Trang"] = "Guide";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
+}
+
+<section class="title-block">
+    <div class="container">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item">Hỗ trợ</li>
+                    <li class="breadcrumb-item active" aria-current="page">Hướng dẫn đặt hàng</li>
+                </ol>
+            </nav>
+            <h1>Hướng dẫn đặt hàng</h1>
+            <p>Năm bước từ chọn vật liệu đến theo dõi các đợt giao hàng của dự án.</p>
+        </div>
+        <dl class="tb-meta">
+            <div><dt>Số bước</dt><dd class="num">05</dd></div>
+            <div><dt>Cập nhật</dt><dd class="num">12/2026</dd></div>
+        </dl>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        <div class="doc-grid">
+            <partial name="~/Views/Help/_HelpNav.cshtml" />
+            <article class="doc">
+                <h3>Đặt hàng chỉ với vài bước</h3>
+                <ol class="step-list">
+                    <li><strong>Chọn sản phẩm</strong><span>Tìm theo nhóm, thương hiệu hoặc nước sản xuất, xem chi tiết rồi bấm "Thêm vào giỏ".</span></li>
+                    <li><strong>Kiểm tra giỏ hàng</strong><span>Điều chỉnh số lượng, xem tạm tính. Số lượng không vượt quá tồn kho.</span></li>
+                    <li><strong>Đăng nhập và nhập thông tin dự án</strong><span>Mỗi đơn hàng thuộc một dự án: điền tên dự án, loại dự án và địa chỉ công trình nơi nhận hàng.</span></li>
+                    <li><strong>Xác nhận đặt hàng</strong><span>Kiểm tra lại sản phẩm và thông tin dự án rồi bấm "Xác nhận lập dự án". Đơn nhỏ lẻ chọn loại dự án "Sửa chữa nhỏ".</span></li>
+                    <li><strong>Theo dõi đơn hàng</strong><span>Vào mục "Đơn hàng" hoặc "Dự án của tôi" để xem trạng thái, các đợt giao hàng và thanh toán của dự án.</span></li>
+                </ol>
+                <div class="doc-note">
+            <i class="bi bi-info-circle me-1"></i>Cần báo giá số lượng lớn? Hãy <a asp-controller="Home" asp-action="Contact">liên hệ</a> để được nhân viên tư vấn.
+                </div>
+    
+            </article>
+        </div>
+    </div>
+</section>

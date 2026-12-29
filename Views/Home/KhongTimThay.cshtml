@@ -1,0 +1,26 @@
+@{
+    ViewData["Title"] = "Không tìm thấy trang";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
+}
+
+<section class="page-body">
+    <div class="container">
+        <div class="status-page">
+            <div class="status-code mono" aria-hidden="true">404</div>
+            <span class="eyebrow">Không tìm thấy</span>
+            <h1>Trang bạn cần không có ở đây</h1>
+            <p>Đường dẫn có thể đã đổi hoặc không còn tồn tại. Bạn thử tìm vật liệu theo tên, mã sản phẩm, hoặc quay về trang chủ.</p>
+            <form class="searchbox status-search" method="get" asp-controller="Product" asp-action="Index" role="search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" name="tukhoa" placeholder="Tìm theo tên hoặc mã SP..." aria-label="Tìm sản phẩm" />
+            </form>
+            <div class="d-flex gap-2 justify-content-center flex-wrap">
+                <a asp-controller="Home" asp-action="Index" class="btn btn-primary"><i class="bi bi-house"></i> Về trang chủ</a>
+                <a asp-controller="Product" asp-action="Index" class="btn btn-line">Xem sản phẩm</a>
+            </div>
+        </div>
+    </div>
+</section>

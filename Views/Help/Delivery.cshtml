@@ -1,0 +1,57 @@
+@{
+    ViewData["Title"] = "Chính sách giao hàng";
+    ViewData["Trang"] = "Delivery";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
+}
+
+<section class="title-block">
+    <div class="container">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item">Hỗ trợ</li>
+                    <li class="breadcrumb-item active" aria-current="page">Chính sách giao hàng</li>
+                </ol>
+            </nav>
+            <h1>Chính sách giao hàng</h1>
+            <p>Phạm vi, thời gian và cách kiểm tra hàng khi giao tận công trình.</p>
+        </div>
+        <dl class="tb-meta">
+            <div><dt>Số mục</dt><dd class="num">04</dd></div>
+            <div><dt>Cập nhật</dt><dd class="num">12/2026</dd></div>
+        </dl>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        <div class="doc-grid">
+            <partial name="~/Views/Help/_HelpNav.cshtml" />
+            <article class="doc">
+                <h3>Phạm vi giao hàng</h3>
+                <p>Cửa hàng giao vật liệu tận công trình tại Vĩnh Long và các khu vực lân cận. Với đơn hàng ngoài khu vực, nhân viên sẽ liên hệ để thống nhất phương án vận chuyển.</p>
+
+                <h3>Thời gian giao hàng</h3>
+                <ul>
+                    <li>Hàng có sẵn trong kho: giao trong 1 - 2 ngày làm việc sau khi đơn được xác nhận.</li>
+                    <li>Hàng đặt riêng hoặc số lượng lớn: thời gian giao được thống nhất khi xác nhận đơn.</li>
+                    <li>Khách có thể chọn ngày giao mong muốn khi đặt hàng, cửa hàng sẽ cố gắng đáp ứng theo tiến độ thi công.</li>
+                </ul>
+
+                <h3>Phí vận chuyển</h3>
+                <p>Phí vận chuyển phụ thuộc khối lượng, loại hàng và quãng đường, được báo rõ trước khi khách xác nhận đơn hàng.</p>
+
+                <h3>Kiểm tra hàng khi nhận</h3>
+                <ul>
+                    <li>Kiểm tra số lượng, chủng loại và tình trạng nguyên vẹn của sản phẩm ngay khi nhận.</li>
+                    <li>Nếu có sai lệch hoặc hư hỏng do vận chuyển, hãy báo ngay cho cửa hàng trong ngày nhận hàng để được xử lý.</li>
+                </ul>
+    
+            </article>
+        </div>
+    </div>
+</section>

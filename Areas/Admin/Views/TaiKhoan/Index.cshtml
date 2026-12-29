@@ -1,0 +1,36 @@
+@model QuanLyVLXD.Models.NhanVien
+@{
+    ViewData["Title"] = "Thông tin cá nhân";
+    ViewData["ActiveMenu"] = "";
+    ViewData["MenuGroup"] = "Tài khoản";
+    ViewData["Tab"] = "info";
+}
+
+<partial name="_TaiKhoanHead" />
+
+<div class="a-card form-card">
+    <form class="a-card-body js-validate" method="post" asp-area="Admin" asp-controller="TaiKhoan" asp-action="Index" novalidate>
+        <div class="row g-3">
+            <div class="col-md-6 field">
+                <label class="form-label" for="tenNhanVien">Họ và tên <span class="req">*</span></label>
+                <input type="text" class="form-control" id="tenNhanVien" name="tenNhanVien" value="@Model.TenNhanVien" autocomplete="name" required />
+                <div class="invalid-feedback">Vui lòng nhập họ và tên.</div>
+            </div>
+            <div class="col-md-6 field">
+                <label class="form-label" for="soDienThoai">Số điện thoại</label>
+                <input type="tel" class="form-control" id="soDienThoai" name="soDienThoai" value="@Model.SoDienThoai" pattern="0[0-9]{9}" autocomplete="tel" />
+                <div class="invalid-feedback">Số điện thoại gồm 10 số, bắt đầu bằng 0.</div>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="diaChiNV">Địa chỉ</label>
+                <input type="text" class="form-control" id="diaChiNV" name="diaChiNV" value="@Model.DiaChiNV" autocomplete="street-address" />
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> Lưu thay đổi</button>
+        </div>
+    </form>
+</div>
+
+@section Styles { <link rel="stylesheet" href="~/css/admin-crud.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/form-check.js" asp-append-version="true"></script> }

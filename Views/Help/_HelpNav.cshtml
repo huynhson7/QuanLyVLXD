@@ -1,0 +1,26 @@
+﻿@{
+    // Mục lục trang hỗ trợ dùng chung. ViewData["Trang"] cho biết trang đang xem.
+    var trang = ViewData["Trang"]?.ToString();
+    var muc = new[] {
+        (Ma: "ChamSoc",  Ctl: "Help", Ten: "Chăm sóc khách hàng",  Icon: "bi-headset"),
+        (Ma: "Guide",    Ctl: "Help", Ten: "Hướng dẫn đặt hàng",  Icon: "bi-cart-check"),
+        (Ma: "Delivery", Ctl: "Help", Ten: "Chính sách giao hàng", Icon: "bi-truck"),
+        (Ma: "Warranty", Ctl: "Help", Ten: "Chính sách bảo hành",  Icon: "bi-shield-check"),
+        (Ma: "Terms",    Ctl: "Help", Ten: "Điều khoản sử dụng",   Icon: "bi-file-text"),
+        (Ma: "Privacy",  Ctl: "Home", Ten: "Chính sách bảo mật",   Icon: "bi-lock"),
+    };
+}
+<nav class="help-nav" aria-label="Trang hỗ trợ">
+    <span class="lbl">Hỗ trợ khách hàng</span>
+    @for (int i = 0; i < muc.Length; i++)
+    {
+        var m = muc[i];
+                <a asp-controller="@m.Ctl" asp-action="@m.Ma" class="@(trang == m.Ma ? "active" : "")" aria-current="@(trang == m.Ma ? "page" : null)">
+            <span class="mono">@((i + 1).ToString("00"))</span>@m.Ten
+                </a>
+    }
+    <div class="help-call">
+                <i class="bi bi-telephone"></i>
+                <div><b>Cần hỏi nhanh?</b><a href="tel:0777671149" class="mono">0777 671 149</a></div>
+    </div>
+</nav>

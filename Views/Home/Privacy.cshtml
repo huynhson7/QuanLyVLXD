@@ -1,0 +1,54 @@
+@{
+    ViewData["Title"] = "Chính sách bảo mật";
+    ViewData["Trang"] = "Privacy";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
+}
+
+<section class="title-block">
+    <div class="container">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item">Hỗ trợ</li>
+                    <li class="breadcrumb-item active" aria-current="page">Chính sách bảo mật</li>
+                </ol>
+            </nav>
+            <h1>Chính sách bảo mật</h1>
+            <p>Thông tin cửa hàng lưu và cách chúng được bảo vệ.</p>
+        </div>
+        <dl class="tb-meta">
+            <div><dt>Số mục</dt><dd class="num">04</dd></div>
+            <div><dt>Cập nhật</dt><dd class="num">12/2026</dd></div>
+        </dl>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        <div class="doc-grid">
+            <partial name="~/Views/Help/_HelpNav.cshtml" />
+            <article class="doc">
+                <h3>Thông tin chúng tôi thu thập</h3>
+                <p>Khi bạn đăng ký tài khoản hoặc đặt hàng, cửa hàng lưu họ tên, số điện thoại, địa chỉ giao hàng, tên đăng nhập và lịch sử đơn hàng để phục vụ việc bán hàng và chăm sóc khách hàng.</p>
+
+                <h3>Mục đích sử dụng</h3>
+                <ul>
+                    <li>Xử lý đơn hàng, giao hàng và bảo hành.</li>
+                    <li>Liên hệ xác nhận đơn và chăm sóc sau bán hàng.</li>
+                    <li>Cải thiện chất lượng dịch vụ và website.</li>
+                </ul>
+
+                <h3>Bảo mật thông tin</h3>
+                <p>Mật khẩu được mã hóa trước khi lưu trữ. Cửa hàng không bán hoặc chia sẻ thông tin cá nhân của khách hàng cho bên thứ ba, trừ đơn vị vận chuyển khi cần giao hàng hoặc khi pháp luật yêu cầu.</p>
+
+                <h3>Quyền của khách hàng</h3>
+                <p>Bạn có thể xem, chỉnh sửa thông tin cá nhân hoặc yêu cầu xóa tài khoản bằng cách liên hệ với cửa hàng qua hotline hoặc trang <a asp-controller="Home" asp-action="Contact">Liên hệ</a>.</p>
+    
+            </article>
+        </div>
+    </div>
+</section>

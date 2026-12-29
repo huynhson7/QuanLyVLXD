@@ -1,0 +1,58 @@
+@{
+    ViewData["Title"] = "Chính sách bảo hành";
+    ViewData["Trang"] = "Warranty";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
+}
+
+<section class="title-block">
+    <div class="container">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item">Hỗ trợ</li>
+                    <li class="breadcrumb-item active" aria-current="page">Chính sách bảo hành</li>
+                </ol>
+            </nav>
+            <h1>Chính sách bảo hành</h1>
+            <p>Điều kiện đổi trả và cách gửi yêu cầu bảo hành.</p>
+        </div>
+        <dl class="tb-meta">
+            <div><dt>Số mục</dt><dd class="num">04</dd></div>
+            <div><dt>Cập nhật</dt><dd class="num">12/2026</dd></div>
+        </dl>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        <div class="doc-grid">
+            <partial name="~/Views/Help/_HelpNav.cshtml" />
+            <article class="doc">
+                <h3>Phạm vi bảo hành</h3>
+                <p>Sản phẩm được bảo hành theo chính sách của nhà sản xuất hoặc nhà phân phối. Thời hạn bảo hành cụ thể được ghi trên chứng từ đi kèm từng sản phẩm.</p>
+
+                <h3>Điều kiện đổi trả</h3>
+                <ul>
+                    <li>Sản phẩm bị lỗi do nhà sản xuất hoặc giao sai chủng loại so với đơn hàng.</li>
+                    <li>Sản phẩm chưa qua thi công, còn nguyên bao bì và đủ chứng từ mua hàng.</li>
+                    <li>Khách báo cho cửa hàng trong thời gian quy định kể từ ngày nhận hàng.</li>
+                </ul>
+
+                <h3>Các trường hợp không được bảo hành</h3>
+                <ul>
+                    <li>Hư hỏng do thi công, lắp đặt hoặc sử dụng sai hướng dẫn.</li>
+                    <li>Hao mòn tự nhiên, trầy xước hoặc va đập sau khi nhận hàng.</li>
+                    <li>Sản phẩm đã bị tự ý sửa chữa, cắt gọt ngoài yêu cầu kỹ thuật.</li>
+                </ul>
+
+                <h3>Cách yêu cầu bảo hành</h3>
+                <p>Vui lòng liên hệ hotline <strong>0777 671 149</strong> hoặc gửi yêu cầu ở trang <a asp-controller="Home" asp-action="Contact">Liên hệ</a> kèm mã đơn hàng và hình ảnh sản phẩm.</p>
+    
+            </article>
+        </div>
+    </div>
+</section>

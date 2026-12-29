@@ -1,0 +1,156 @@
+@using QuanLyVLXD.Models
+@inject CuaHangDuLieu DuLieu
+@{
+    ViewData["Title"] = "Thống kê doanh thu";
+    ViewData["ActiveMenu"] = "doanhthu";
+
+    // Doanh thu ghi nhận khi hàng đã giao: SoLuongGiao x DonGiaBan, theo ngày giao thực tế (Data/CuaHangDuLieu.DoanhThuAsync)
+    var cacNam = await DuLieu.DoanhThuAsync();
+    var homNay = DateTime.Today;
+    var thangHienTai = homNay.Month;
+    var quyHienTai = (homNay.Month - 1) / 3 + 1;
+    int.TryParse(Context.Request.Query["nam"], out var namChon);
+    var nam = cacNam.FirstOrDefault(n => n.Nam == namChon) ?? cacNam[0];
+    var truoc = cacNam.FirstOrDefault(n => n.Nam == nam.Nam - 1);
+    var laNamNay = nam.Nam == homNay.Year;
+    var soThang = laNamNay ? thangHienTai : 12;          // so sánh cùng kỳ
+    var soQuy = laNamNay ? quyHienTai - 1 : 4;            // số quý đã trọn
+
+    var tong = nam.Thang.Take(soThang).Sum();
+    var tongTruoc = truoc?.Thang.Take(soThang).Sum() ?? 0;
+    var tang = NghiepVu.TangGiam(tong, tongTruoc);
+    var quy = nam.Quy; var quyTruoc = truoc?.Quy ?? new decimal[4];
+    var quyCao = Enumerable.Range(0, laNamNay ? quyHienTai : 4).OrderByDescending(i => quy[i]).First();
+    var tongNhom = Math.Max(1, nam.Nhom.Sum(n => n.GiaTri));
+
+    string So(decimal v) => DinhDang.So(v);
+    string Tr(decimal v) => (v / 1000000m).ToString("N1", DinhDang.VI) + " tr";
+    string[] mau = { "#2D4A3E", "#C85A32", "#5E7F70", "#E09F3E", "#8FA79B", "#CBC8BD", "#1E201E" };
+
+    var bieuDo = new
+    {
+        nam = nam.Nam, namTruoc = truoc?.Nam,
+        thang = nam.Thang.Select((v, i) => laNamNay && i + 1 > soThang ? (decimal?)null : v),
+        thangTruoc = truoc?.Thang,
+        quy = quy.Select((v, i) => laNamNay && i + 1 > quyHienTai ? (decimal?)null : v),
+        quyTruoc = truoc?.Quy,
+        quyDangChay = laNamNay ? quyHienTai : 0
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-dashboard.css" asp-append-version="true" />
+}
+
+<div class="a-head">
+    <div>
+        <span class="eyebrow">Báo cáo</span>
+        <h1>Thống kê doanh thu @nam.Nam</h1>
+        <p>Doanh thu tính theo hàng đã giao cho khách (số lượng giao × đơn giá bán, theo ngày giao thực tế). @(truoc == null ? "Chưa có số liệu năm trước để so sánh." : laNamNay ? $"Số liệu đến {homNay:dd/MM/yyyy}, so với cùng kỳ năm {truoc.Nam}." : $"So với cả năm {truoc.Nam}.")</p>
+    </div>
+    <div class="a-head-actions">
+        <nav class="seg" aria-label="Chọn năm">
+            @foreach (var n in cacNam)
+            {
+                <a class="seg-btn @(n.Nam == nam.Nam ? "active" : "")" aria-current="@(n.Nam == nam.Nam ? "page" : null)"
+                   asp-area="Admin" asp-controller="DoanhThu" asp-action="Index" asp-route-nam="@n.Nam">Năm @n.Nam</a>
+            }
+        </nav>
+        <button type="button" class="btn btn-line" onclick="window.print()"><i class="bi bi-printer"></i> In báo cáo</button>
+    </div>
+</div>
+
+<dl class="kpi-strip">
+    <div class="is-main"><dt>Doanh thu @(laNamNay ? "lũy kế" : "cả năm")</dt><dd>@So(tong) <small>₫</small></dd></div>
+    <div><dt>@(truoc == null ? "So với năm trước" : "So với " + (laNamNay ? "cùng kỳ " : "") + truoc.Nam)</dt>
+        <dd>@if (tang != null) { <span class="delta @(tang >= 0 ? "up" : "down")">@(tang >= 0 ? "+" : "")@tang.Value.ToString("0.0", DinhDang.VI)%</span> } else { <span>—</span> }</dd></div>
+    <div><dt>Dự án hoàn thành</dt><dd>@nam.SoDuAn</dd></div>
+    <div><dt>Quý cao nhất</dt><dd>Q@(quyCao + 1) <small>@Tr(quy[quyCao])</small></dd></div>
+</dl>
+
+<div class="rev-grid">
+    <section class="a-card r-chart" aria-labelledby="t-chart">
+        <div class="a-card-head">
+            <h2 id="t-chart">Doanh thu năm @nam.Nam@(truoc != null ? " so với " + truoc.Nam : "")</h2>
+            <div class="seg" role="tablist" aria-label="Kiểu xem" id="revMode">
+                <button type="button" class="seg-btn active" data-mode="quy" role="tab" aria-selected="true">Theo quý</button>
+                <button type="button" class="seg-btn" data-mode="thang" role="tab" aria-selected="false">Theo tháng</button>
+            </div>
+        </div>
+        <div class="chart-box tall"><canvas id="revChart" role="img" aria-label="Biểu đồ doanh thu năm @nam.Nam so với @truoc?.Nam"></canvas></div>
+        <div class="r-legend"><span class="legend"><i class="sw sw-now"></i>Năm @nam.Nam (cột) @if (truoc != null) { <i class="sw sw-line"></i><span>Năm @truoc.Nam (đường)</span> }</span></div>
+    </section>
+
+    <section class="a-card r-quarter" aria-labelledby="t-q">
+        <div class="a-card-head"><h2 id="t-q">Bảng theo quý</h2><span class="mono">ĐVT: ₫</span></div>
+        <table class="table dtable">
+            <thead><tr><th>Quý</th><th class="text-end">@nam.Nam</th><th class="text-end">±</th></tr></thead>
+            <tbody>
+                @for (int q = 0; q < 4; q++)
+                {
+                    var chuaCo = laNamNay && q + 1 > quyHienTai;
+                    var dangChay = laNamNay && q + 1 == quyHienTai;
+                    var d = q < soQuy ? NghiepVu.TangGiam(quy[q], quyTruoc[q]) : null;
+                    <tr>
+                        <td><b>Q@(q + 1)</b>@if (dangChay) { <span class="sub d-block">đang diễn ra</span> }@if (truoc != null) { <span class="sub d-block">@truoc.Nam: @So(quyTruoc[q])</span> }</td>
+                        <td class="text-end money">@(chuaCo ? "—" : So(quy[q]))</td>
+                        <td class="text-end">@if (d != null) { <span class="delta @(d >= 0 ? "up" : "down")">@(d >= 0 ? "+" : "")@d.Value.ToString("0.0", DinhDang.VI)%</span> } else { <span class="crud-muted">—</span> }</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot><tr><td>Cả năm</td><td class="text-end money">@So(nam.Tong)</td><td></td></tr></tfoot>
+        </table>
+    </section>
+
+    <section class="a-card r-group" aria-labelledby="t-g">
+        <div class="a-card-head"><h2 id="t-g">Cơ cấu theo nhóm sản phẩm</h2><span class="mono">@nam.Nhom.Count nhóm</span></div>
+        <div class="a-card-body">
+            <div class="stack-bar" aria-hidden="true">
+                @for (int i = 0; i < nam.Nhom.Count; i++)
+                {
+                    <i style="width:@((nam.Nhom[i].GiaTri * 100 / tongNhom).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%;background:@mau[i % mau.Length]" title="@nam.Nhom[i].TenNhomSP"></i>
+                }
+            </div>
+            <table class="table dtable mt-3">
+                <thead><tr><th>Nhóm</th><th class="text-end">Doanh thu</th><th class="text-end">Tỷ trọng</th></tr></thead>
+                <tbody>
+                    @for (int i = 0; i < nam.Nhom.Count; i++)
+                    {
+                        var n = nam.Nhom[i];
+                        <tr>
+                            <td><span class="dot" style="background:@mau[i % mau.Length]"></span>@n.TenNhomSP</td>
+                            <td class="text-end money">@So(n.GiaTri)</td>
+                            <td class="text-end num">@((n.GiaTri * 100 / tongNhom).ToString("0.0", DinhDang.VI))%</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="a-card r-top" aria-labelledby="t-top">
+        <div class="a-card-head"><h2 id="t-top">5 sản phẩm bán chạy</h2><span class="mono">Theo doanh thu</span></div>
+        <table class="table dtable">
+            <thead><tr><th>#</th><th>Sản phẩm</th><th class="text-end">Số lượng</th><th class="text-end">Doanh thu</th></tr></thead>
+            <tbody>
+                @for (int i = 0; i < nam.Top.Count; i++)
+                {
+                    var t = nam.Top[i];
+                    <tr>
+                        <td class="mono">@((i + 1).ToString("00"))</td>
+                        <td><b class="text-heading">@t.TenSP</b><div class="sub"><span class="code code-sp">@t.MaSP</span></div></td>
+                        <td class="text-end num">@So(t.SoLuongBan) <span class="unit">@t.DonViTinh</span></td>
+                        <td class="text-end money">@So(t.GiaTri)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+</div>
+
+<script id="revData" type="application/json">@Json.Serialize(bieuDo)</script>
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.js"></script>
+    <script src="~/js/admin-revenue.js" asp-append-version="true"></script>
+}

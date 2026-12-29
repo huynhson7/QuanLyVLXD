@@ -1,0 +1,27 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Đã xảy ra lỗi";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
+}
+
+<section class="page-body">
+    <div class="container">
+        <div class="status-page is-error">
+            <div class="status-code" aria-hidden="true"><i class="bi bi-exclamation-octagon"></i></div>
+            <span class="eyebrow">Lỗi hệ thống</span>
+            <h1>Rất tiếc, đã có lỗi xảy ra</h1>
+            <p>Hệ thống chưa xử lý được yêu cầu lúc này. Bạn thử tải lại trang sau ít phút. Nếu lỗi lặp lại, hãy gọi 0777 671 149.</p>
+            @if (Model.ShowRequestId)
+            {
+                <p class="small">Mã yêu cầu: <code class="mono">@Model.RequestId</code></p>
+            }
+            <div class="d-flex gap-2 justify-content-center flex-wrap">
+                <a href="javascript:location.reload()" class="btn btn-primary"><i class="bi bi-arrow-clockwise"></i> Tải lại</a>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-line">Về trang chủ</a>
+            </div>
+        </div>
+    </div>
+</section>

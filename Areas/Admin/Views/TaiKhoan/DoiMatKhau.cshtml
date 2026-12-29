@@ -1,0 +1,45 @@
+@model QuanLyVLXD.Models.NhanVien
+@{
+    ViewData["Title"] = "Đổi mật khẩu";
+    ViewData["ActiveMenu"] = "";
+    ViewData["MenuGroup"] = "Tài khoản";
+    ViewData["Tab"] = "pass";
+}
+
+<partial name="_TaiKhoanHead" />
+
+<div class="a-card form-card narrow">
+    <form class="a-card-body js-validate" method="post" asp-area="Admin" asp-controller="TaiKhoan" asp-action="DoiMatKhau" novalidate>
+        <div class="field mb-3">
+            <label class="form-label" for="matKhauCu">Mật khẩu hiện tại</label>
+            <div class="pw">
+                <input type="password" class="form-control" id="matKhauCu" name="matKhauCu" autocomplete="current-password" required />
+                <button type="button" class="pw-toggle" aria-label="Hiện mật khẩu"><i class="bi bi-eye"></i></button>
+            </div>
+            <div class="invalid-feedback">Vui lòng nhập mật khẩu hiện tại.</div>
+        </div>
+        <div class="field mb-3">
+            <label class="form-label" for="MatKhau">Mật khẩu mới</label>
+            <div class="pw">
+                <input type="password" class="form-control" id="MatKhau" name="matKhauMoi" minlength="6" autocomplete="new-password" required />
+                <button type="button" class="pw-toggle" aria-label="Hiện mật khẩu"><i class="bi bi-eye"></i></button>
+            </div>
+            <div class="pw-meter" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="invalid-feedback">Mật khẩu mới cần ít nhất 6 ký tự.</div>
+        </div>
+        <div class="field mb-2">
+            <label class="form-label" for="xacNhan">Nhập lại mật khẩu mới</label>
+            <div class="pw">
+                <input type="password" class="form-control" id="xacNhan" name="xacNhan" data-match="MatKhau" autocomplete="new-password" required />
+                <button type="button" class="pw-toggle" aria-label="Hiện mật khẩu"><i class="bi bi-eye"></i></button>
+            </div>
+            <div class="invalid-feedback">Mật khẩu nhập lại chưa khớp.</div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-key"></i> Đổi mật khẩu</button>
+        </div>
+    </form>
+</div>
+
+@section Styles { <link rel="stylesheet" href="~/css/admin-crud.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/form-check.js" asp-append-version="true"></script> }

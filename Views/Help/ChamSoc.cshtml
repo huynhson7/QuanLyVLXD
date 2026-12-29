@@ -1,0 +1,152 @@
+@using System.Security.Claims
+@inject CuaHangDuLieu DuLieu
+@{
+    ViewData["Title"] = "Chăm sóc khách hàng";
+    ViewData["Trang"] = "ChamSoc";
+
+    // Đơn hàng THẬT của khách đang đăng nhập (bảng DUAN), không dùng dữ liệu mẫu
+    var laKhach = User.IsInRole(VaiTro.KhachHang);
+    var maKhach = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    var donCuaToi = new List<DuAnVM>();
+    if (laKhach)
+    {
+        try { donCuaToi = await DuLieu.DuAnAsync(q => q.Where(d => d.MaKhachHang == maKhach && d.TrangThai != NghiepVu.DaHuy)); }
+        catch { /* không đọc được CSDL thì chỉ hiện phần hướng dẫn */ }
+    }
+    DateTime NgayXong(DuAnVM d) => d.GiaoHang.Max(g => g.NgayGiaoThucTe) ?? d.NgayLap;
+    var daXong = donCuaToi.Where(d => d.TrangThai == NghiepVu.HoanThanh).OrderByDescending(NgayXong).ToList();
+    var dangLam = donCuaToi.Where(d => d.TrangThai != NghiepVu.HoanThanh).OrderByDescending(d => d.NgayLap).ToList();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
+    <style>
+        /* Nội dung mỗi mục thụt vào thẳng hàng với tiêu đề (giống các trang hỗ trợ khác) */
+        .doc .doc-muc { padding-left: 32px; }
+        @@media (max-width: 575.98px) { .doc .doc-muc { padding-left: 0; } }
+    </style>
+}
+
+<section class="title-block">
+    <div class="container">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item">Hỗ trợ</li>
+                    <li class="breadcrumb-item active" aria-current="page">Chăm sóc khách hàng</li>
+                </ol>
+            </nav>
+            <h1>Chăm sóc khách hàng</h1>
+            <p>Hỗ trợ trước và sau khi mua: tư vấn vật liệu, theo dõi đơn, bảo hành và đổi trả.</p>
+        </div>
+        <dl class="tb-meta">
+            <div><dt>Hotline</dt><dd class="num">0777 671 149</dd></div>
+            <div><dt>Giờ hỗ trợ</dt><dd>7:30 – 18:00, T2 – T7</dd></div>
+        </dl>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        <div class="doc-grid">
+            <partial name="~/Views/Help/_HelpNav.cshtml" />
+            <article class="doc">
+                <h3>Liên hệ với cửa hàng</h3>
+                <div class="doc-muc">
+                <p>Chọn kênh thuận tiện nhất. Khi hỏi về đơn đã đặt, bạn ghi kèm mã đơn (ví dụ DA001) để cửa hàng tra cứu nhanh.</p>
+                <div class="row g-2 mb-2">
+                    <div class="col-sm-6 col-lg-4"><a class="btn btn-primary w-100" href="tel:0777671149"><i class="bi bi-telephone me-1"></i>Gọi 0777 671 149</a></div>
+                    <div class="col-sm-6 col-lg-4"><a class="btn btn-line w-100" href="https://zaloapp.com/qr/p/7p4gsfmcohvt"><i class="bi bi-chat-dots me-1"></i>Nhắn Zalo</a></div>
+                    <div class="col-sm-6 col-lg-4"><a class="btn btn-line w-100" href="https://www.facebook.com/share/1FyxP9bbaA/"><i class="bi bi-facebook me-1"></i>Facebook</a></div>
+                    <div class="col-sm-6 col-lg-6"><a class="btn btn-line w-100" href="mailto:thiensonhuynh58&#64;gmail.com"><i class="bi bi-envelope me-1"></i>thiensonhuynh58&#64;gmail.com</a></div>
+                    <div class="col-sm-12 col-lg-6"><a class="btn btn-accent w-100" asp-controller="Home" asp-action="Contact"><i class="bi bi-send me-1"></i>Gửi yêu cầu tư vấn</a></div>
+                </div>
+                </div>
+
+                <h3>Đơn hàng của bạn</h3>
+                <div class="doc-muc">
+                @if (!User.Identity?.IsAuthenticated ?? true)
+                {
+                    <p>Đăng nhập để xem các đơn đã hoàn thành và gửi yêu cầu bảo hành, đổi trả kèm đúng mã đơn.</p>
+                    <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Login" asp-route-returnUrl="/Help/ChamSoc"><i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập</a>
+                }
+                else if (!laKhach)
+                {
+                    <p>Bạn đang đăng nhập bằng tài khoản nội bộ. Danh sách khách cần gọi hỏi thăm nằm ở khung "Chăm sóc khách hàng sau bán" trên trang <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Tổng quan</a> của trang quản trị.</p>
+                }
+                else if (donCuaToi.Count == 0)
+                {
+                    <p>Bạn chưa có đơn hàng nào. Khi đặt hàng, đơn sẽ hiện ở đây để bạn theo dõi và yêu cầu hỗ trợ.</p>
+                    <a class="btn btn-line btn-sm" asp-controller="Product" asp-action="Index"><i class="bi bi-grid me-1"></i>Xem sản phẩm</a>
+                }
+                else
+                {
+                    @if (daXong.Count > 0)
+                    {
+                        <p class="mb-2"><b>Đã hoàn thành</b> (đã giao đủ hàng, có thể yêu cầu bảo hành, đổi trả):</p>
+                        <div class="list-group mb-3">
+                            @foreach (var d in daXong)
+                            {
+                                <div class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                                    <div class="me-auto">
+                                        <span class="code code-da">@d.MaDuAn</span> <b>@d.TenDuAn</b>
+                                        <div class="small text-muted">@d.LoaiDuAn · giao đủ ngày @NgayXong(d).ToString("dd/MM/yyyy")</div>
+                                    </div>
+                                    <a class="btn btn-primary btn-sm" asp-controller="Home" asp-action="Contact" asp-route-chuDe="Bảo hành, đổi trả" asp-route-ma="@d.MaDuAn"><i class="bi bi-shield-check me-1"></i>Yêu cầu bảo hành</a>
+                                    <a class="btn btn-line btn-sm" asp-controller="Order" asp-action="Details" asp-route-id="@d.MaDuAn">Xem đơn</a>
+                                </div>
+                            }
+                        </div>
+                    }
+                    @if (dangLam.Count > 0)
+                    {
+                        <p class="mb-2"><b>Đang thực hiện:</b></p>
+                        <div class="list-group mb-3">
+                            @foreach (var d in dangLam)
+                            {
+                                <div class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                                    <div class="me-auto">
+                                        <span class="code code-da">@d.MaDuAn</span> <b>@d.TenDuAn</b>
+                                        <div class="small text-muted">Lập ngày @d.NgayLap.ToString("dd/MM/yyyy") · đã giao @d.SoDotDaGiao/@d.GiaoHang.Count đợt</div>
+                                    </div>
+                                    <span class="status @d.CssTrangThai">@d.TrangThai</span>
+                                    <a class="btn btn-line btn-sm" asp-controller="Home" asp-action="Contact" asp-route-chuDe="Đơn hàng đã đặt" asp-route-ma="@d.MaDuAn">Hỏi về đơn</a>
+                                    <a class="btn btn-line btn-sm" asp-controller="Order" asp-action="Details" asp-route-id="@d.MaDuAn">Xem đơn</a>
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+                </div>
+
+                <h3>Quy trình bảo hành, đổi trả</h3>
+                <div class="doc-muc">
+                <ol>
+                    <li>Gửi yêu cầu qua nút "Yêu cầu bảo hành" ở trên, form Liên hệ, Zalo hoặc hotline, kèm mã đơn và hình ảnh sản phẩm.</li>
+                    <li>Cửa hàng gọi lại để xác nhận thông tin và tình trạng sản phẩm trong giờ làm việc.</li>
+                    <li>Cửa hàng kiểm tra theo <a asp-controller="Help" asp-action="Warranty">chính sách bảo hành</a> của nhà sản xuất hoặc nhà phân phối.</li>
+                    <li>Sản phẩm đủ điều kiện được đổi mới, sửa chữa hoặc giao bù theo đúng chủng loại của đơn.</li>
+                </ol>
+                </div>
+
+                <h3>Sau khi nhận hàng</h3>
+                <div class="doc-muc">
+                <ul>
+                    <li>Kiểm tra số lượng và chủng loại ngay khi nhận từng đợt giao, báo cửa hàng nếu thiếu hoặc sai.</li>
+                    <li>Giữ chứng từ đi kèm sản phẩm để làm căn cứ bảo hành.</li>
+                    <li>Thi công, lắp đặt theo hướng dẫn của nhà sản xuất. Cần tư vấn kỹ thuật, hãy gọi hotline.</li>
+                    <li>Sau khi dự án hoàn thành, nhân viên cửa hàng có thể gọi hỏi thăm chất lượng vật liệu và hỗ trợ khi bạn cần.</li>
+                </ul>
+                </div>
+
+                <h3>Câu hỏi thường gặp</h3>
+                <div class="doc-muc">
+                <p><b>Xem tiến độ giao hàng ở đâu?</b><br />Vào <a asp-controller="Order" asp-action="Index">Đơn hàng</a>, mở đơn cần xem để thấy các đợt giao và số tiền đã thanh toán.</p>
+                <p><b>Có hủy đơn được không?</b><br />Bạn tự hủy được khi đơn còn ở trạng thái "Mới tạo". Đơn đã xác nhận thì vui lòng liên hệ cửa hàng.</p>
+                <p><b>Thanh toán như thế nào?</b><br />Thanh toán nhiều đợt theo tiến độ giao hàng, bằng tiền mặt hoặc chuyển khoản. Xem thêm <a asp-controller="Help" asp-action="Delivery">chính sách giao hàng</a>.</p>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>

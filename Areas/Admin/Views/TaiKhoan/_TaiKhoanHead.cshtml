@@ -1,0 +1,40 @@
+@model QuanLyVLXD.Models.NhanVien
+@{
+    // Đầu trang tài khoản dùng chung: thẻ hồ sơ + tab chuyển giữa Thông tin và Đổi mật khẩu
+    var tab = ViewData["Tab"]?.ToString();
+    var tenCuoi = Model.TenNhanVien.Trim().Split(' ').Last();
+    var chuDau = tenCuoi.Length > 0 ? tenCuoi.Substring(0, 1).ToUpper() : "?";
+    var dangLam = Model.TrangThai != "Đã nghỉ việc";
+}
+<div class="a-head">
+    <div>
+        <span class="eyebrow">Tài khoản</span>
+        <h1>@ViewData["Title"]</h1>
+    </div>
+</div>
+
+<div class="profile-card a-card">
+    <div class="pf-avatar">@chuDau</div>
+    <div class="pf-name">
+        <b>@Model.TenNhanVien</b>
+        <span>@Model.VaiTro · <span class="status @(dangLam ? "status-hoanthanh" : "status-dahuy")">@(Model.TrangThai ?? "Đang làm việc")</span></span>
+    </div>
+    <dl class="pf-meta">
+        <div><dt>Mã nhân viên</dt><dd><span class="code">@Model.MaNhanVien</span></dd></div>
+        <div><dt>Tên đăng nhập</dt><dd class="mono">@Model.TenDangNhap</dd></div>
+    </dl>
+</div>
+
+<nav class="tabs-line" aria-label="Tài khoản">
+    <a asp-area="Admin" asp-controller="TaiKhoan" asp-action="Index" class="@(tab == "info" ? "active" : "")" aria-current="@(tab == "info" ? "page" : null)"><i class="bi bi-person"></i> Thông tin cá nhân</a>
+    <a asp-area="Admin" asp-controller="TaiKhoan" asp-action="DoiMatKhau" class="@(tab == "pass" ? "active" : "")" aria-current="@(tab == "pass" ? "page" : null)"><i class="bi bi-key"></i> Đổi mật khẩu</a>
+</nav>
+
+@if (TempData["ThongBao"] != null)
+{
+    <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>@TempData["ThongBao"]</div>
+}
+@if (ViewBag.Loi != null)
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-octagon me-2"></i>@ViewBag.Loi</div>
+}

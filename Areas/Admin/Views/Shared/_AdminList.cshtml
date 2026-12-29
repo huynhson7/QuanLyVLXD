@@ -1,0 +1,154 @@
+@using QuanLyVLXD.Models
+@model AdminListViewModel
+@{
+    // Trang danh sách dùng chung cho 9 bảng danh mục / bán hàng / con người.
+    // Bảng, tìm kiếm, lọc, thêm, sửa, xóa do wwwroot/js/admin-crud.js dựng từ khối JSON cuối trang.
+    ViewData["Title"] = Model.Title;
+    ViewData["ActiveMenu"] = Model.MenuKey;
+    var vi = DinhDang.VI;
+
+    var boLoc = Model.Fields.FirstOrDefault(f => f.Key == Model.FilterField);
+    var tuyChon = boLoc?.Options.Where(o => !string.IsNullOrEmpty(o.Value)).ToList() ?? new List<AdminOption>();
+    var dungTab = tuyChon.Count > 0 && tuyChon.Count <= 5;   // ít lựa chọn: dùng tab; nhiều: dùng ô chọn
+
+    decimal Tong(string cot, Func<Dictionary<string, string>, bool> dk) =>
+        Model.Rows.Where(dk).Sum(r => decimal.TryParse(r.GetValueOrDefault(cot), out var v) ? v : 0);
+
+    // Dải số liệu: tổng số dòng + số liệu riêng của từng bảng
+    var kpi = new List<(string Nhan, string GiaTri, string Cls)> { ("Tổng " + Model.Singular, Model.Rows.Count.ToString("00"), "is-main") };
+    switch (Model.MenuKey)
+    {
+        case "duan":
+            kpi.Add(("Chờ xác nhận", Model.Rows.Count(r => r["trangThai"] == "Mới tạo").ToString("00"), "is-warn"));
+            kpi.Add(("Đang giao", Model.Rows.Count(r => r["trangThai"] == "Đang giao").ToString("00"), ""));
+            kpi.Add(("Giá trị (trừ đơn hủy)", Tong("tongTien", r => r["trangThai"] != "Đã hủy").ToString("N0", vi) + " ₫", ""));
+            break;
+        case "thanhtoan":
+            kpi.Add(("Đã thu", Tong("soTien", r => r["trangThai"] == "Đã thanh toán").ToString("N0", vi) + " ₫", ""));
+            kpi.Add(("Chưa thu", Tong("soTien", r => r["trangThai"] != "Đã thanh toán").ToString("N0", vi) + " ₫", "is-warn"));
+            break;
+        case "sanpham":
+            kpi.Add(("Sắp hết (≤ " + SanPhamVM.NguongTonThap + ")", Model.Rows.Count(r => int.TryParse(r["soLuongTon"], out var t) && t <= SanPhamVM.NguongTonThap).ToString("00"), "is-warn"));
+            kpi.Add(("Nhóm sản phẩm", tuyChon.Count.ToString("00"), ""));
+            break;
+        case "giaohang":
+            kpi.Add(("Chờ giao", Model.Rows.Count(r => r["trangThaiGiaoHang"] == "Chờ giao").ToString("00"), "is-warn"));
+            kpi.Add(("Đã giao", Model.Rows.Count(r => r["trangThaiGiaoHang"] == "Đã giao").ToString("00"), ""));
+            break;
+        default:
+            foreach (var o in tuyChon.Take(3))
+            {
+                kpi.Add((o.Label, Model.Rows.Count(r => r.GetValueOrDefault(Model.FilterField) == o.Value).ToString("00"), ""));
+            }
+            break;
+    }
+    var nhomMenu = Model.MenuKey switch
+    {
+        "duan" or "giaohang" or "thanhtoan" => "Bán hàng",
+        "khachhang" or "nhanvien" => "Con người",
+        _ => "Danh mục"
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-crud.css" asp-append-version="true" />
+}
+
+<div class="a-head">
+    <div>
+        <span class="eyebrow">@nhomMenu</span>
+        <h1>@Model.Title</h1>
+        <p>@Model.Description</p>
+    </div>
+    @if (Model.CanAdd)
+    {
+        <div class="a-head-actions">
+            <button type="button" class="btn btn-primary" id="crudAdd"><i class="bi bi-plus-lg"></i> Thêm @Model.Singular</button>
+        </div>
+    }
+    else if (!Model.CanEdit && !Model.CanDelete)
+    {
+        <div class="a-head-actions">
+            <span class="status status-daxacnhan"><i class="bi bi-eye"></i> Chỉ xem</span>
+        </div>
+    }
+</div>
+
+<dl class="kpi-strip">
+    @foreach (var k in kpi)
+    {
+        <div class="@k.Cls"><dt>@k.Nhan</dt><dd>@k.GiaTri</dd></div>
+    }
+</dl>
+
+<div class="a-card">
+    <div class="crud-toolbar">
+        @if (dungTab)
+        {
+            <div class="seg" role="tablist" aria-label="@Model.FilterLabel" id="crudTabs">
+                <button type="button" class="seg-btn active" data-value="" role="tab" aria-selected="true">Tất cả <span class="mono" data-count=""></span></button>
+                @foreach (var o in tuyChon)
+                {
+                    <button type="button" class="seg-btn" data-value="@o.Value" role="tab" aria-selected="false">@o.Label <span class="mono" data-count="@o.Value"></span></button>
+                }
+            </div>
+        }
+        else if (boLoc != null)
+        {
+            <select class="form-select crud-filter" id="crudFilter" aria-label="@Model.FilterLabel"></select>
+        }
+        <div class="crud-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" class="form-control" id="crudSearch" placeholder="@Model.SearchHint" aria-label="Tìm kiếm" />
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table dtable crud-table">
+            <thead><tr id="crudHead"></tr></thead>
+            <tbody id="crudBody"></tbody>
+        </table>
+    </div>
+
+    <div class="state" id="crudEmpty" hidden>
+        <div class="state-mark"><i class="bi bi-search"></i></div>
+        <h4>Không có @Model.Singular phù hợp</h4>
+        <p>Thử bỏ bớt bộ lọc hoặc tìm bằng mã, tên khác.</p>
+        <button type="button" class="btn btn-line btn-sm mt-2" id="crudReset">Xóa bộ lọc</button>
+    </div>
+
+    <div class="crud-foot">
+        <span id="crudCount" class="mono"></span>
+        <nav aria-label="Phân trang"><ul class="pg" id="crudPager"></ul></nav>
+    </div>
+</div>
+
+<!-- Ngăn kéo thêm / sửa (mở từ bên phải, vẫn thấy bảng phía sau) -->
+<div class="offcanvas offcanvas-end crud-drawer" tabindex="-1" id="crudDrawer" aria-labelledby="crudModalLabel">
+    <form class="d-flex flex-column h-100" id="crudForm" novalidate>
+        <div class="offcanvas-header">
+            <div>
+                <span class="eyebrow" id="crudMode">Thêm mới</span>
+                <h5 class="offcanvas-title" id="crudModalLabel"></h5>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>
+        </div>
+        <div class="offcanvas-body">
+            <div class="row g-3" id="crudFields"></div>
+        </div>
+        <div class="crud-drawer-foot">
+            <span class="small text-muted"><span class="req">*</span> bắt buộc</span>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-line" data-bs-dismiss="offcanvas">Hủy</button>
+                <button type="submit" class="btn btn-primary" id="crudSave"><i class="bi bi-check2"></i> Lưu</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+@Html.AntiForgeryToken()
+<script type="application/json" id="crudData">@Json.Serialize(Model)</script>
+
+@section Scripts {
+    <script src="~/js/admin-crud.js" asp-append-version="true"></script>
+}

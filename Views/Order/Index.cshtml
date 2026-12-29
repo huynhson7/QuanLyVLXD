@@ -1,0 +1,143 @@
+@model List<DuAnVM>
+@{
+    ViewData["Title"] = "Đơn hàng của tôi";
+    // Các DUAN của khách đang đăng nhập (mỗi dự án là một đơn hàng), OrderController đọc từ CSDL
+    var ds = Model;
+    var tabs = new[] { "Tất cả" }.Concat(NghiepVu.TrangThaiDuAn).ToArray();
+    int Dem(string t) => t == "Tất cả" ? ds.Count : ds.Count(d => d.TrangThai == t);
+    var conNo = ds.Sum(d => d.ConLai);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
+}
+
+<section class="title-block">
+    <div class="container">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Đơn hàng</li>
+                </ol>
+            </nav>
+            <h1>Đơn hàng của tôi</h1>
+            <p>Theo dõi trạng thái, các đợt giao và số tiền đã thanh toán của từng dự án.</p>
+        </div>
+        <dl class="tb-meta">
+            <div><dt>Số đơn</dt><dd class="num">@ds.Count</dd></div>
+            <div><dt>Còn phải trả</dt><dd class="money">@DinhDang.Tien(conNo)</dd></div>
+        </dl>
+    </div>
+</section>
+
+<section class="cart-wrap">
+    <div class="container">
+        <div class="panel">
+            <div class="ledger-bar">
+                <div class="seg" role="tablist" aria-label="Lọc theo trạng thái">
+                    @foreach (var t in tabs)
+                    {
+                        <button type="button" class="seg-btn @(t == "Tất cả" ? "is-on" : "")" data-status="@t" role="tab" aria-selected="@(t == "Tất cả" ? "true" : "false")">
+                            @t <span class="mono">@Dem(t)</span>
+                        </button>
+                    }
+                </div>
+                <div class="search-sm">
+                    <i class="bi bi-search"></i>
+                    <input type="search" id="orderSearch" placeholder="Mã hoặc tên dự án" aria-label="Tìm đơn hàng" />
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table dtable ledger" id="orderTable">
+                    <thead>
+                        <tr><th>Mã dự án</th><th>Dự án</th><th>Ngày lập</th><th>Giao hàng</th><th>Thanh toán</th><th class="text-end">Giá trị</th><th>Trạng thái</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in ds)
+                        {
+                            <tr data-status="@d.TrangThai" data-search="@(d.MaDuAn + " " + d.TenDuAn)">
+                                <td><span class="code code-da">@d.MaDuAn</span></td>
+                                <td><a class="row-link" asp-action="Details" asp-route-id="@d.MaDuAn">@d.TenDuAn</a><div class="sub">@d.LoaiDuAn · @d.ChiTiet.Count mặt hàng</div></td>
+                                <td class="num">@d.NgayLap.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    @if (d.GiaoHang.Count == 0)
+                                    {
+                                        <span class="sub">Chưa lập lịch</span>
+                                    }
+                                    else
+                                    {
+                                        <div class="dots" title="@d.SoDotDaGiao / @d.GiaoHang.Count đợt đã giao">
+                                            @foreach (var g in d.GiaoHang)
+                                            {
+                                                <i class="@(g.TrangThaiGiaoHang == "Đã giao" ? "on" : (g.TrangThaiGiaoHang == "Đang giao" ? "now" : ""))"></i>
+                                            }
+                                            <span class="mono">@d.SoDotDaGiao/@d.GiaoHang.Count</span>
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (d.TrangThai == "Đã hủy")
+                                    {
+                                        <span class="sub">—</span>
+                                    }
+                                    else
+                                    {
+                                        <div class="paid"><div class="paid-bar"><i style="width:@d.PhanTramThanhToan%"></i></div><span class="mono">@d.PhanTramThanhToan%</span></div>
+                                    }
+                                </td>
+                                <td class="text-end money">@DinhDang.So(d.TongTien)</td>
+                                <td><span class="status @d.CssTrangThai">@d.TrangThai</span></td>
+                                <td class="text-end"><a class="btn btn-line btn-sm" asp-action="Details" asp-route-id="@d.MaDuAn">Chi tiết</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (ds.Count == 0)
+            {
+                <div class="state">
+                    <div class="state-mark"><i class="bi bi-receipt"></i></div>
+                    <h3>Bạn chưa có đơn hàng nào</h3>
+                    <p>Chọn vật liệu, thêm vào giỏ rồi lập dự án để đặt hàng.</p>
+                    <a class="btn btn-primary mt-2" asp-controller="Product" asp-action="Index">Xem sản phẩm</a>
+                </div>
+            }
+            <div class="state d-none" id="orderEmpty">
+                <div class="state-mark"><i class="bi bi-receipt"></i></div>
+                <h3>Không có đơn hàng phù hợp</h3>
+                <p>Thử chọn trạng thái khác hoặc xóa từ khóa tìm kiếm.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        // Lọc theo trạng thái + tìm theo mã/tên ngay trên bảng
+        (function () {
+            var rows = document.querySelectorAll('#orderTable tbody tr');
+            var btns = document.querySelectorAll('.seg-btn');
+            var search = document.getElementById('orderSearch');
+            var empty = document.getElementById('orderEmpty');
+            var cur = 'Tất cả';
+            function apply() {
+                var q = search.value.trim().toLowerCase(), n = 0;
+                rows.forEach(function (r) {
+                    var ok = (cur === 'Tất cả' || r.dataset.status === cur) && (!q || r.dataset.search.toLowerCase().indexOf(q) >= 0);
+                    r.classList.toggle('d-none', !ok); if (ok) { n++; }
+                });
+                empty.classList.toggle('d-none', n > 0);
+                document.getElementById('orderTable').classList.toggle('d-none', n === 0);
+            }
+            btns.forEach(function (b) {
+                b.addEventListener('click', function () {
+                    btns.forEach(function (x) { x.classList.remove('is-on'); x.setAttribute('aria-selected', 'false'); });
+                    b.classList.add('is-on'); b.setAttribute('aria-selected', 'true'); cur = b.dataset.status; apply();
+                });
+            });
+            search.addEventListener('input', apply);
+        })();
+    </script>
+}

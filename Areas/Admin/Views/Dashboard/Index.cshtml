@@ -1,0 +1,300 @@
+﻿@using QuanLyVLXD.Models
+@inject CuaHangDuLieu DuLieu
+@{
+    ViewData["Title"] = "Tổng quan";
+    ViewData["ActiveMenu"] = "dashboard";
+
+    // Phân quyền: chỉ quản trị viên thấy số liệu doanh thu; nhân viên bán hàng chỉ thấy việc cần làm
+    var laQuanTri = User.IsInRole(VaiTro.QuanTriVien);
+    var hoTen = User.FindFirst("HoTen")?.Value ?? User.Identity?.Name ?? "";
+
+    // Số liệu đọc từ CSDL (Data/CuaHangDuLieu.cs)
+    var homNay = DateTime.Today;
+    var cacNam = await DuLieu.DoanhThuAsync();
+    var namNay = cacNam.First(n => n.Nam == homNay.Year);
+    var namTruoc = cacNam.First(n => n.Nam == homNay.Year - 1);
+    var thangHt = homNay.Month;
+    var quyHt = (homNay.Month - 1) / 3 + 1;
+
+    // Lũy kế từ đầu năm so với cùng kỳ năm trước
+    var luyKe = namNay.Thang.Take(thangHt).Sum();
+    var luyKeTruoc = namTruoc.Thang.Take(thangHt).Sum();
+    var tangLuyKe = NghiepVu.TangGiam(luyKe, luyKeTruoc);
+    var quyNay = namNay.Quy; var quyTruoc = namTruoc.Quy;
+
+    // Dự án còn đang xử lý (bỏ dự án đã hủy)
+    var duAn = await DuLieu.DuAnAsync(q => q.Where(d => d.TrangThai != NghiepVu.DaHuy));
+    var choXacNhan = duAn.Where(d => d.TrangThai == NghiepVu.MoiTao).OrderBy(d => d.NgayLap).ToList();
+    var dotGiao = duAn.SelectMany(d => d.GiaoHang.Select(g => (DA: d, G: g)))
+                      .Where(x => x.G.TrangThaiGiaoHang != NghiepVu.DaGiao).OrderBy(x => x.G.NgayGiaoDuKien).ToList();
+    var tonThap = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+        DuLieu.SanPham().Where(s => s.SoLuongTon <= SanPhamVM.NguongTonThap).OrderBy(s => s.SoLuongTon));
+    var dangGiao = duAn.Where(d => d.GiaoHang.Count > 0 && d.TrangThai != NghiepVu.HoanThanh).OrderByDescending(d => d.TrangThai == NghiepVu.DangGiao).ThenBy(d => d.MaDuAn).ToList();
+    var congNo = duAn.Where(d => d.TrangThai != NghiepVu.MoiTao && d.ConLai > 0)
+                     .GroupBy(d => (d.MaKhachHang, d.TenKhachHang))
+                     .Select(g => (Ma: g.Key.MaKhachHang, Ten: g.Key.TenKhachHang, SoDuAn: g.Count(), Tong: g.Sum(x => x.TongTien), ConLai: g.Sum(x => x.ConLai)))
+                     .OrderByDescending(x => x.ConLai).ToList();
+    var tongCongNo = congNo.Sum(x => x.ConLai);
+    // Chăm sóc sau bán: dự án đã hoàn thành, ngày hoàn thành = ngày giao thực tế của đợt cuối
+    var chamSoc = duAn.Where(d => d.TrangThai == NghiepVu.HoanThanh)
+                      .Select(d => (DA: d, Ngay: d.GiaoHang.Max(g => g.NgayGiaoThucTe) ?? d.NgayLap))
+                      .OrderByDescending(x => x.Ngay).Take(10).ToList();
+    var nhomMax = namNay.Nhom.Count == 0 ? 1 : Math.Max(1, namNay.Nhom.Max(n => n.GiaTri));
+
+    string Tien(decimal v) => DinhDang.So(v);
+    string TrieuDong(decimal v) => (v / 1000000m).ToString("N1", DinhDang.VI) + " tr";
+
+    var bieuDo = new
+    {
+        nhan = new[] { "Quý 1", "Quý 2", "Quý 3", "Quý 4" },
+        namNay = namNay.Nam,
+        namTruoc = namTruoc.Nam,
+        giaTriNay = quyNay,
+        giaTriTruoc = quyTruoc,
+        quyHienTai = quyHt
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-dashboard.css" asp-append-version="true" />
+}
+
+<div class="a-head">
+    <div>
+        <span class="eyebrow mono">@homNay.ToString("dddd, dd/MM/yyyy", DinhDang.VI)</span>
+        <h1>Chào @hoTen</h1>
+        <p>Có <b>@choXacNhan.Count dự án</b> chờ xác nhận, <b>@dotGiao.Count đợt giao</b> chưa hoàn tất và <b>@tonThap.Count sản phẩm</b> sắp hết hàng.</p>
+    </div>
+    <div class="a-head-actions">
+        @if (laQuanTri)
+        {
+            <a class="btn btn-line" asp-area="Admin" asp-controller="DoanhThu" asp-action="Index"><i class="bi bi-graph-up-arrow"></i> Báo cáo doanh thu</a>
+        }
+        <a class="btn btn-primary" asp-area="Admin" asp-controller="DuAn" asp-action="Index"><i class="bi bi-buildings"></i> Xử lý dự án</a>
+    </div>
+</div>
+
+<div class="bento @(laQuanTri ? "" : "is-staff")">
+    @if (laQuanTri)
+    {
+        <!-- 1. Doanh thu theo quý so với cùng kỳ (ô lớn) - chỉ quản trị viên -->
+        <section class="a-card b-revenue" aria-labelledby="t-rev">
+            <div class="a-card-head">
+                <h2 id="t-rev">Doanh thu theo quý</h2>
+                <span class="legend"><i class="sw sw-now"></i>@namNay.Nam <i class="sw sw-prev"></i>@namTruoc.Nam</span>
+            </div>
+            <div class="rev-top">
+                <div>
+                    <span class="lbl">Lũy kế 01/01 – @homNay.ToString("dd/MM/yyyy")</span>
+                    <div class="rev-big money">@Tien(luyKe) <small>₫</small></div>
+                    <div class="rev-cmp">
+                        @if (tangLuyKe != null)
+                        {
+                            <span class="delta @(tangLuyKe >= 0 ? "up" : "down")"><i class="bi @(tangLuyKe >= 0 ? "bi-arrow-up-right" : "bi-arrow-down-right")"></i>@Math.Abs(tangLuyKe.Value).ToString("0.0", DinhDang.VI)%</span>
+                        }
+                        so với cùng kỳ @namTruoc.Nam (@TrieuDong(luyKeTruoc))
+                    </div>
+                </div>
+                <dl class="rev-mini">
+                    <div><dt>Dự án hoàn thành</dt><dd class="num">@namNay.SoDuAn</dd></div>
+                    <div><dt>Bình quân / dự án</dt><dd class="num">@(namNay.SoDuAn == 0 ? "—" : TrieuDong(luyKe / namNay.SoDuAn))</dd></div>
+                </dl>
+            </div>
+            <div class="chart-box"><canvas id="quarterChart" role="img" aria-label="Biểu đồ cột doanh thu 4 quý năm @namNay.Nam so với @namTruoc.Nam"></canvas></div>
+            <table class="q-table">
+                <thead>
+                    <tr>
+                        <th></th>@for (int q = 1; q <= 4; q++) {
+                        <th class="@(q == quyHt ? "is-now" : "")">Q@(q)@(q == quyHt ? "*" : "")</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <th>@namNay.Nam</th>@for (int q = 0; q < 4; q++) {
+                    <td class="@(q + 1 > quyHt ? "is-future" : "")">@(q + 1 > quyHt ? "—" : TrieuDong(quyNay[q]))</td>
+                                        }
+                </tr>
+                <tr>
+                    <th>@namTruoc.Nam</th>@for (int q = 0; q < 4; q++) {
+                    <td>@TrieuDong(quyTruoc[q])</td>
+                                        }
+                </tr>
+                <tr class="q-delta">
+                    <th>±</th>
+                    @for (int q = 0; q < 4; q++)
+                    {
+                        var d = q + 1 < quyHt ? NghiepVu.TangGiam(quyNay[q], quyTruoc[q]) : null;
+                        <td>
+                            @if (d != null)
+                            {
+                                <span class="delta @(d >= 0 ? "up" : "down")">@(d >= 0 ? "+" : "")@d.Value.ToString("0.0", DinhDang.VI)%</span>
+                            }
+                            else
+                            {
+
+                                <span class="crud-muted">—</span>
+                            }
+                        </td>
+                    }
+                </tr>
+            </tbody>
+        </table>
+        <p class="q-note">* Quý @quyHt đang diễn ra, chưa so sánh.</p>
+    </section>
+        }
+
+    <!-- 2. Việc cần xử lý -->
+    <section class="a-card b-todo" aria-labelledby="t-todo">
+        <div class="a-card-head"><h2 id="t-todo">Cần xử lý</h2><span class="mono">@(choXacNhan.Count + dotGiao.Count) việc</span></div>
+        <ul class="todo">
+            @foreach (var d in choXacNhan)
+            {
+                <li>
+                    <span class="todo-kind">Xác nhận</span>
+                    <div><span class="code code-da">@d.MaDuAn</span> <b>@d.TenDuAn</b><div class="sub">@d.TenKhachHang · lập @d.NgayLap.ToString("dd/MM") · @Tien(d.TongTien) ₫</div></div>
+                    <a class="crud-act" asp-area="Admin" asp-controller="DuAn" asp-action="Index" aria-label="Mở dự án @d.MaDuAn"><i class="bi bi-arrow-right"></i></a>
+                </li>
+            }
+            @foreach (var x in dotGiao)
+            {
+                var soNgay = (x.G.NgayGiaoDuKien.Date - homNay.Date).Days;
+                <li class="@(x.G.TreHen ? "is-late" : "")">
+                    <span class="todo-kind">@(x.G.TreHen ? "Trễ hẹn" : "Giao")</span>
+                    <div>
+                        <span class="code code-gh">@x.G.MaGiaoHang</span> <b>@x.DA.TenDuAn</b>
+                        <div class="sub">@x.G.TrangThaiGiaoHang · dự kiến @x.G.NgayGiaoDuKien.ToString("dd/MM") · @(x.G.TreHen ? "trễ " + (-soNgay) + " ngày" : soNgay == 0 ? "hôm nay" : soNgay == 1 ? "ngày mai" : "còn " + soNgay + " ngày")</div>
+                    </div>
+                    <a class="crud-act" asp-area="Admin" asp-controller="GiaoHang" asp-action="Index" aria-label="Mở đợt giao @x.G.MaGiaoHang"><i class="bi bi-arrow-right"></i></a>
+                </li>
+            }
+        </ul>
+        @if (choXacNhan.Count + dotGiao.Count == 0)
+        {
+            <div class="state"><div class="state-mark"><i class="bi bi-check2"></i></div><h4>Không còn việc tồn</h4></div>
+        }
+    </section>
+
+    <!-- 3. Tồn kho thấp (từ SoLuongTon) -->
+    <section class="a-card b-stock" aria-labelledby="t-stock">
+        <div class="a-card-head"><h2 id="t-stock">Tồn kho thấp</h2><span class="mono">≤ @SanPhamVM.NguongTonThap</span></div>
+        <ul class="stock-rows">
+            @foreach (var s in tonThap)
+            {
+                var pct = Math.Min(100, s.SoLuongTon * 100 / SanPhamVM.NguongTonThap);
+                <li>
+                    <div class="sr-name" title="@s.TenSP"><span class="code code-sp">@s.MaSP</span> @s.TenSP</div>
+                    <div class="stock @(s.HetHang ? "is-out" : "is-low")">
+                        <div class="stock-bar"><i style="width:@pct%"></i></div>
+                    </div>
+                    <span class="sr-num">@s.SoLuongTon <span class="unit">@s.DonViTinh</span></span>
+                </li>
+            }
+        </ul>
+        @if (tonThap.Count == 0)
+        {
+            <p class="crud-muted small px-3 py-2 mb-0">Không có sản phẩm nào sắp hết hàng.</p>
+        }
+        <div class="a-card-foot"><a class="a-link" asp-area="Admin" asp-controller="SanPham" asp-action="Index">Cập nhật tồn kho <i class="bi bi-arrow-right"></i></a></div>
+    </section>
+
+    <!-- 4. Tiến độ giao hàng theo dự án -->
+    <section class="a-card b-ship" aria-labelledby="t-ship">
+        <div class="a-card-head"><h2 id="t-ship">Tiến độ giao hàng</h2><span class="legend"><i class="sw sw-done"></i>Đã giao <i class="sw sw-going"></i>Đang giao <i class="sw sw-wait"></i>Chờ</span></div>
+        <ul class="ship-rows">
+            @foreach (var d in dangGiao)
+            {
+                <li>
+                    <div class="sh-name"><span class="code code-da">@d.MaDuAn</span><span>@d.TenDuAn</span></div>
+                    <div class="sh-bar" aria-label="@d.SoDotDaGiao trên @d.GiaoHang.Count đợt đã giao">
+                        @foreach (var g in d.GiaoHang.OrderBy(g => g.NgayGiaoDuKien))
+                        {
+                            <i class="@(g.TrangThaiGiaoHang == "Đã giao" ? "done" : g.TrangThaiGiaoHang == "Đang giao" ? "going" : "wait")" title="@g.MaGiaoHang · @g.TrangThaiGiaoHang · @g.NgayGiaoDuKien.ToString("dd/MM")"></i>
+                        }
+                    </div>
+                    <span class="sh-num mono">@d.SoDotDaGiao/@d.GiaoHang.Count</span>
+                </li>
+            }
+        </ul>
+        @if (dangGiao.Count == 0)
+        {
+            <p class="crud-muted small px-3 py-2 mb-0">Chưa có dự án nào đang giao hàng.</p>
+        }
+    </section>
+
+    <!-- 5. Công nợ khách hàng (dự án đã xác nhận còn phải thu) -->
+    <section class="a-card b-debt" aria-labelledby="t-debt">
+        <div class="a-card-head"><h2 id="t-debt">Công nợ khách hàng</h2><span class="mono">@Tien(tongCongNo) ₫</span></div>
+        <ul class="debt-rows">
+            @foreach (var c in congNo)
+            {
+                var daTra = c.Tong == 0 ? 0 : (int)Math.Round((c.Tong - c.ConLai) * 100 / c.Tong);
+                <li>
+                    <div class="dr-top"><b>@c.Ten</b><span class="money">@Tien(c.ConLai)</span></div>
+                    <div class="paid-bar"><i style="width:@daTra%"></i></div>
+                    <div class="sub">@c.Ma · @c.SoDuAn dự án · đã trả @daTra%</div>
+                </li>
+            }
+        </ul>
+        @if (congNo.Count == 0)
+        {
+            <p class="crud-muted small px-3 py-2 mb-0">Không có khoản công nợ nào.</p>
+        }
+        <div class="a-card-foot"><a class="a-link" asp-area="Admin" asp-controller="ThanhToan" asp-action="Index">Ghi nhận thanh toán <i class="bi bi-arrow-right"></i></a></div>
+    </section>
+
+    @if (laQuanTri)
+    {
+        <!-- 6. Cơ cấu doanh thu theo nhóm - chỉ quản trị viên -->
+        <section class="a-card b-group" aria-labelledby="t-group">
+            <div class="a-card-head"><h2 id="t-group">Theo nhóm sản phẩm</h2><span class="mono">@namNay.Nam</span></div>
+            <ul class="hbar">
+                @foreach (var n in namNay.Nhom)
+                {
+                    <li>
+                        <div class="hb-top"><span>@n.TenNhomSP</span><span class="num">@TrieuDong(n.GiaTri)</span></div>
+                        <div class="hb-track"><i style="width:@((int)(n.GiaTri * 100 / nhomMax))%"></i></div>
+                    </li>
+                }
+            </ul>
+            @if (namNay.Nhom.Count == 0)
+            {
+                <p class="crud-muted small px-3 py-2 mb-0">Chưa có doanh thu trong năm.</p>
+            }
+        </section>
+    }
+</div>
+
+<!-- 7. Chăm sóc khách hàng sau bán: gọi hỏi thăm các dự án vừa hoàn thành -->
+<section class="a-card mt-3" aria-labelledby="t-care">
+    <div class="a-card-head"><h2 id="t-care">Chăm sóc khách hàng sau bán</h2><span class="mono">@chamSoc.Count dự án hoàn thành gần nhất</span></div>
+    <p class="crud-muted small px-3 pt-2 mb-0">Gọi hỏi thăm chất lượng vật liệu, nhắc khách giữ chứng từ bảo hành và hỏi nhu cầu cho công trình tiếp theo.</p>
+    <ul class="todo">
+        @foreach (var x in chamSoc)
+        {
+            var soNgay = (homNay - x.Ngay.Date).Days;
+            <li>
+                <span class="todo-kind">@(soNgay <= 7 ? "Hỏi thăm" : "Bảo hành")</span>
+                <div>
+                    <span class="code code-da">@x.DA.MaDuAn</span> <b>@x.DA.TenDuAn</b>
+                    <div class="sub">@x.DA.TenKhachHang · <a href="tel:@x.DA.SoDienThoai">@x.DA.SoDienThoai</a> · hoàn thành @x.Ngay.ToString("dd/MM/yyyy") (@(soNgay == 0 ? "hôm nay" : soNgay + " ngày trước"))</div>
+                </div>
+                <a class="crud-act" href="tel:@x.DA.SoDienThoai" aria-label="Gọi @x.DA.TenKhachHang"><i class="bi bi-telephone"></i></a>
+            </li>
+        }
+    </ul>
+    @if (chamSoc.Count == 0)
+    {
+        <p class="crud-muted small px-3 py-2 mb-0">Chưa có dự án nào hoàn thành.</p>
+    }
+</section>
+
+@if (laQuanTri)
+{
+    <script id="dashData" type="application/json">@Json.Serialize(bieuDo)</script>
+}
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.js"></script>
+    <script src="~/js/admin-dashboard.js" asp-append-version="true"></script>
+}

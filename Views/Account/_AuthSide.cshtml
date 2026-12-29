@@ -1,0 +1,18 @@
+@{
+    // Cột giới thiệu dùng chung cho Đăng nhập / Đăng ký / Quên mật khẩu
+    var tieuDe = ViewData["AuthSideTitle"] as string ?? "Tài khoản khách hàng";
+}
+<aside class="auth-side u-drawing-grid">
+    <a class="brand" asp-controller="Home" asp-action="Index">
+        <partial name="_BrandMark" />
+        <span class="brand-name">VLXD Store<small>Vật liệu xây dựng</small></span>
+    </a>
+    <h2>@tieuDe</h2>
+    <p>Một tài khoản cho mọi công trình: lưu giỏ hàng, lập dự án và theo dõi từng đợt giao, từng lần thanh toán.</p>
+    <ol class="auth-points">
+        <li><span class="mono">01</span><div><b>Giỏ hàng</b>Lưu vật tư đã chọn, kiểm tra theo tồn kho.</div></li>
+        <li><span class="mono">02</span><div><b>Dự án</b>Mỗi đơn hàng là một dự án có địa chỉ và thời gian thi công.</div></li>
+        <li><span class="mono">03</span><div><b>Giao &amp; thanh toán</b>Nhận hàng nhiều đợt, trả tiền nhiều lần.</div></li>
+    </ol>
+    <div class="auth-foot mono">Hotline 0777 671 149 · 7:30 – 18:00</div>
+</aside>

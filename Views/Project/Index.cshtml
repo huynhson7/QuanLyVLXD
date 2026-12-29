@@ -1,0 +1,182 @@
+@model List<DuAnVM>
+@{
+    ViewData["Title"] = "Dự án của tôi";
+    // Các DUAN của khách đang đăng nhập (ProjectController đọc từ CSDL). Dự án mới được tạo ở bước đặt hàng (Order/Checkout).
+    var ds = Model;
+    var loai = NghiepVu.LoaiDuAn;
+    var homNay = DateTime.Today;
+
+    // Trục thời gian chung cho tất cả dự án (theo tháng), luôn chứa cả hôm nay
+    var cacNgay = ds.Select(d => d.NgayBatDau ?? d.NgayLap).Append(homNay).ToList();
+    var batDauSom = cacNgay.Min();
+    var tu = new DateTime(batDauSom.Year, batDauSom.Month, 1);
+    var denMax = ds.Select(d => d.NgayKetThuc ?? (d.NgayBatDau ?? d.NgayLap).AddDays(7)).Append(homNay).Max();
+    var den = new DateTime(denMax.Year, denMax.Month, 1).AddMonths(1);
+    double tong = (den - tu).TotalDays;
+    string Pct(DateTime d) => ((d - tu).TotalDays / tong * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    var thang = new List<DateTime>(); for (var m = tu; m < den; m = m.AddMonths(1)) thang.Add(m);
+
+    var dangLam = ds.Count(d => d.TrangThai == "Đã xác nhận" || d.TrangThai == "Đang giao");
+    var giaTri = ds.Where(d => d.TrangThai != "Đã hủy").Sum(d => d.TongTien);
+    var conLai = ds.Sum(d => d.ConLai);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/project.css" asp-append-version="true" />
+}
+
+<section class="title-block">
+    <div class="container">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Dự án của tôi</li>
+                </ol>
+            </nav>
+            <h1>Dự án của tôi</h1>
+            <p>Tiến độ thi công của các công trình trên cùng một trục thời gian.</p>
+        </div>
+        <a asp-controller="Product" asp-action="Index" class="btn btn-accent"><i class="bi bi-plus-lg"></i> Dự án mới</a>
+    </div>
+</section>
+
+<section class="cart-wrap">
+    <div class="container">
+        <!-- Dải số liệu: chỉ các con số chủ đầu tư thật sự cần -->
+        <div class="pj-strip">
+            <div><span class="lbl">Dự án</span><b class="num">@ds.Count</b></div>
+            <div><span class="lbl">Đang thực hiện</span><b class="num">@dangLam</b></div>
+            <div class="wide"><span class="lbl">Tổng giá trị (trừ dự án hủy)</span><b class="money">@DinhDang.Tien(giaTri)</b></div>
+            <div class="wide accent"><span class="lbl">Còn phải thanh toán</span><b class="money">@DinhDang.Tien(conLai)</b></div>
+        </div>
+
+        <div class="panel mt-4">
+            <div class="ledger-bar">
+                <div class="seg" role="tablist" aria-label="Loại dự án">
+                    <button type="button" class="seg-btn is-on" data-type="">Tất cả <span class="mono">@ds.Count</span></button>
+                    @foreach (var l in loai)
+                    {
+                        <button type="button" class="seg-btn" data-type="@l">@l <span class="mono">@ds.Count(d => d.LoaiDuAn == l)</span></button>
+                    }
+                </div>
+                <div class="search-sm"><i class="bi bi-search"></i><input type="search" id="pjSearch" placeholder="Tên hoặc địa chỉ" aria-label="Tìm dự án" /></div>
+            </div>
+
+            <!-- Trục tháng -->
+            <div class="gantt" id="gantt" style="--today:@Pct(homNay)%">
+                <div class="g-row g-axis" aria-hidden="true">
+                    <div class="g-info"></div>
+                    <div class="g-track">
+                        @foreach (var m in thang)
+                        {
+                            <span style="left:@Pct(m)%">T@(m.Month)<small>/@(m.Year % 100)</small></span>
+                        }
+                    </div>
+                </div>
+
+                @foreach (var d in ds)
+                {
+                    var bd = d.NgayBatDau ?? d.NgayLap; var kt = d.NgayKetThuc ?? bd.AddDays(7);
+                    var sua = d.KhachDuocSua;
+                    <div class="g-row pj" data-ma="@d.MaDuAn" data-type="@d.LoaiDuAn" data-search="@(d.TenDuAn + " " + d.DiaChiDuAn + " " + d.MaDuAn)"
+                         data-ten="@d.TenDuAn" data-loai="@d.LoaiDuAn" data-diachi="@d.DiaChiDuAn" data-bd="@(d.NgayBatDau?.ToString("yyyy-MM-dd"))" data-kt="@(d.NgayKetThuc?.ToString("yyyy-MM-dd"))">
+                        <div class="g-info">
+                            <span class="g-icon"><i class="bi @NghiepVu.IconLoai(d.LoaiDuAn)"></i></span>
+                            <div class="g-text">
+                                <div class="g-title"><span class="code code-da">@d.MaDuAn</span> <a class="row-link pj-ten" asp-controller="Order" asp-action="Details" asp-route-id="@d.MaDuAn">@d.TenDuAn</a></div>
+                                <div class="sub"><span class="pj-diachi">@d.DiaChiDuAn</span></div>
+                                <div class="g-meta">
+                                    <span class="status @d.CssTrangThai pj-status">@d.TrangThai</span>
+                                    <span class="money">@DinhDang.So(d.TongTien) ₫</span>
+                                </div>
+                            </div>
+                            <div class="g-actions">
+                                @if (sua)
+                                {
+                                    <button type="button" class="btn btn-ghost btn-sm js-edit" title="Sửa thông tin"><i class="bi bi-pencil"></i></button>
+                                    <button type="button" class="btn btn-ghost btn-sm js-cancel" title="Hủy dự án"><i class="bi bi-x-circle"></i></button>
+                                }
+                                <a class="btn btn-ghost btn-sm" asp-controller="Order" asp-action="Details" asp-route-id="@d.MaDuAn" title="Xem chi tiết"><i class="bi bi-arrow-right"></i></a>
+                            </div>
+                        </div>
+                        <div class="g-track">
+                            <div class="g-bar @d.CssTrangThai" style="left:@Pct(bd)%;width:calc(@Pct(kt)% - @Pct(bd)%)"
+                                 title="@bd.ToString("dd/MM/yyyy") → @kt.ToString("dd/MM/yyyy")">
+                                <span class="mono pj-dates">@bd.ToString("dd/MM") – @kt.ToString("dd/MM")</span>
+                            </div>
+                            @foreach (var g in d.GiaoHang)
+                            {
+                                <i class="g-ship @(g.TrangThaiGiaoHang == "Đã giao" ? "on" : "")" style="left:@Pct(g.NgayGiaoDuKien)%" title="@g.MaGiaoHang · @g.TrangThaiGiaoHang · @g.NgayGiaoDuKien.ToString("dd/MM")"></i>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+            @if (ds.Count == 0)
+            {
+                <div class="state">
+                    <div class="state-mark"><i class="bi bi-folder2-open"></i></div>
+                    <h3>Bạn chưa có dự án nào</h3>
+                    <p>Chọn vật liệu cho công trình, thêm vào giỏ rồi lập dự án ở bước đặt hàng.</p>
+                </div>
+            }
+            <div class="state d-none" id="pjEmpty">
+                <div class="state-mark"><i class="bi bi-folder2-open"></i></div>
+                <h3>Không có dự án phù hợp</h3>
+                <p>Đổi loại dự án hoặc từ khóa. Dự án mới được tạo khi bạn đặt hàng.</p>
+            </div>
+            <div class="g-legend">
+                <span><i class="lg-bar"></i> Thời gian thi công</span>
+                <span><i class="g-ship on"></i> Đợt giao đã giao</span>
+                <span><i class="g-ship"></i> Đợt giao sắp tới</span>
+                <span><i class="lg-today"></i> Hôm nay</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Ngăn kéo sửa dự án (chỉ dự án "Mới tạo" mới được sửa) -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="pjDrawer" aria-labelledby="pjDrawerTitle">
+    <div class="offcanvas-header">
+        <div>
+            <span class="code code-da" id="pjMa"></span>
+            <h5 class="offcanvas-title mt-2" id="pjDrawerTitle">Sửa thông tin dự án</h5>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>
+    </div>
+    <form class="offcanvas-body d-flex flex-column gap-3" id="pjForm" novalidate>
+        <div>
+            <label class="form-label" for="pjTen">Tên dự án <span class="text-danger">*</span></label>
+            <input class="form-control" id="pjTen" required maxlength="255" />
+            <div class="invalid-feedback">Vui lòng nhập tên dự án.</div>
+        </div>
+        <div>
+            <label class="form-label" for="pjLoai">Loại dự án</label>
+            <select class="form-select" id="pjLoai">
+                @foreach (var l in loai)
+                {
+                    <option>@l</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="form-label" for="pjDiaChi">Địa chỉ công trình <span class="text-danger">*</span></label>
+            <input class="form-control" id="pjDiaChi" required maxlength="255" />
+            <div class="invalid-feedback">Vui lòng nhập địa chỉ.</div>
+        </div>
+        <div class="row g-2">
+            <div class="col-6"><label class="form-label" for="pjBatDau">Bắt đầu</label><input type="date" class="form-control" id="pjBatDau" /></div>
+            <div class="col-6"><label class="form-label" for="pjKetThuc">Kết thúc</label><input type="date" class="form-control" id="pjKetThuc" /><div class="invalid-feedback">Phải sau ngày bắt đầu.</div></div>
+        </div>
+        <div class="mt-auto d-flex gap-2 pt-3 border-top">
+            <button type="button" class="btn btn-line flex-fill" data-bs-dismiss="offcanvas">Hủy</button>
+            <button type="submit" class="btn btn-primary flex-fill" id="pjSave">Lưu thay đổi</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/project.js" asp-append-version="true"></script>
+}

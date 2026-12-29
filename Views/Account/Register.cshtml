@@ -1,0 +1,137 @@
+﻿@{
+    ViewData["Title"] = "Đăng ký";
+    ViewData["AuthSideTitle"] = "Mở tài khoản khách hàng";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+}
+
+<section class="auth-wrap">
+    <div class="container">
+        <div class="auth-card">
+            <partial name="_AuthSide" />
+
+            <div class="auth-main">
+                <span class="eyebrow">Tài khoản</span>
+                <h1>Đăng ký</h1>
+                <p class="auth-sub">Đã có tài khoản? <a asp-action="Login">Đăng nhập</a></p>
+
+                @if (ViewBag.Loi != null)
+                {
+                    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-octagon me-2"></i>@ViewBag.Loi</div>
+                }
+
+                <form class="auth-form js-validate" method="post" asp-controller="Account" asp-action="Register" novalidate>
+                    <fieldset>
+                        <legend class="mono">A · Thông tin khách hàng</legend>
+                        <div class="row g-3">
+                            <div class="col-md-6 field">
+                                <label for="HoVaTen" class="form-label">Họ và tên</label>
+                                <input type="text" class="form-control" id="HoVaTen" name="HoVaTen" value="@ViewBag.HoVaTen" autocomplete="name" placeholder="Nguyễn Văn A" required />
+                                <div class="invalid-feedback">Vui lòng nhập họ và tên.</div>
+                            </div>
+                            <div class="col-md-6 field">
+                                <label for="SoDienThoai" class="form-label">Số điện thoại</label>
+                                <input type="tel" class="form-control" id="SoDienThoai" name="SoDienThoai" value="@ViewBag.SoDienThoai" autocomplete="tel"
+                                       placeholder="0901234567" pattern="0[0-9]{9}" required />
+                                <div class="invalid-feedback">Số điện thoại gồm 10 số, bắt đầu bằng 0.</div>
+                            </div>
+                            <div class="col-12 field">
+                                <label for="DiaChi" class="form-label">Địa chỉ</label>
+                                <input type="text" class="form-control" id="DiaChi" name="DiaChi" value="@ViewBag.DiaChi" autocomplete="street-address" placeholder="Số nhà, đường, phường/xã, tỉnh" required />
+                                <div class="invalid-feedback">Vui lòng nhập địa chỉ.</div>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <fieldset>
+                        <legend class="mono">B · Thông tin đăng nhập</legend>
+                        <div class="row g-3">
+                            <div class="col-12 field">
+                                <label for="TenDangNhap" class="form-label">Tên đăng nhập</label>
+                                <input type="text" class="form-control" id="TenDangNhap" name="TenDangNhap" value="@ViewBag.TenDangNhap" autocomplete="username"
+                                       placeholder="Viết liền, không dấu" pattern="[A-Za-z0-9_.]{4,30}" required />
+                                <div class="invalid-feedback">Từ 4 đến 30 ký tự: chữ không dấu, số, dấu chấm hoặc gạch dưới.</div>
+                            </div>
+                            <div class="col-md-6 field">
+                                <label for="MatKhau" class="form-label">Mật khẩu</label>
+                                <div class="pw">
+                                    <input type="password" class="form-control" id="MatKhau" name="MatKhau" autocomplete="new-password"
+                                           minlength="6" placeholder="Ít nhất 6 ký tự" required />
+                                    <button type="button" class="pw-toggle" aria-label="Hiện mật khẩu"><i class="bi bi-eye"></i></button>
+                                </div>
+                                <div class="pw-meter" aria-hidden="true"><i></i><i></i><i></i></div>
+                                <div class="invalid-feedback">Mật khẩu cần ít nhất 6 ký tự.</div>
+                            </div>
+                            <div class="col-md-6 field">
+                                <label for="NhapLaiMatKhau" class="form-label">Nhập lại mật khẩu</label>
+                                <div class="pw">
+                                    <input type="password" class="form-control" id="NhapLaiMatKhau" name="NhapLaiMatKhau" autocomplete="new-password"
+                                           data-match="MatKhau" placeholder="Nhập lại" required />
+                                    <button type="button" class="pw-toggle" aria-label="Hiện mật khẩu"><i class="bi bi-eye"></i></button>
+                                </div>
+                                <div class="invalid-feedback">Mật khẩu nhập lại chưa khớp.</div>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <div class="form-check mb-3 field">
+                        <input class="form-check-input" type="checkbox" id="DongYDieuKhoan" name="DongYDieuKhoan" value="true" required />
+                        <label class="form-check-label" for="DongYDieuKhoan">
+                            Tôi đồng ý với <a asp-controller="Help" asp-action="Terms" id="lnkDieuKhoan">điều khoản sử dụng</a>
+                        </label>
+                        <div class="invalid-feedback">Bạn cần đồng ý điều khoản để tạo tài khoản.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg w-100">Tạo tài khoản <i class="bi bi-arrow-right"></i></button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Điều khoản sử dụng hiện trong khung ngay trên trang, không mở tab mới và không mất thông tin đang nhập -->
+<style>#noiDungDieuKhoan h3 { font-size: 1.05rem; margin: 16px 0 6px; } #noiDungDieuKhoan h3:first-child { margin-top: 0; }</style>
+<div class="modal fade" id="modalDieuKhoan" tabindex="-1" aria-labelledby="modalDieuKhoanTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalDieuKhoanTitle">Điều khoản sử dụng</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body" id="noiDungDieuKhoan">Đang tải...</div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="btnDongY">Tôi đồng ý</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/form-check.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var lnk = document.getElementById('lnkDieuKhoan');
+            var modalEl = document.getElementById('modalDieuKhoan');
+            var daTai = false;
+            lnk.addEventListener('click', function (e) {
+                if (!window.bootstrap) { return; }        // không có Bootstrap thì mở trang điều khoản bình thường
+                e.preventDefault();
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                if (daTai) { return; }
+                // Lấy nội dung từ trang /Help/Terms (chỉ phần bài viết)
+                fetch(lnk.href).then(function (r) { return r.text(); }).then(function (html) {
+                    var doc = new DOMParser().parseFromString(html, 'text/html').querySelector('article.doc');
+                    document.getElementById('noiDungDieuKhoan').innerHTML = doc ? doc.innerHTML : 'Không tải được điều khoản, vui lòng thử lại.';
+                    daTai = !!doc;
+                }).catch(function () {
+                    document.getElementById('noiDungDieuKhoan').textContent = 'Không tải được điều khoản, vui lòng thử lại.';
+                });
+            });
+            document.getElementById('btnDongY').addEventListener('click', function () {
+                document.getElementById('DongYDieuKhoan').checked = true;
+                bootstrap.Modal.getInstance(modalEl).hide();
+            });
+        })();
+    </script>
+}

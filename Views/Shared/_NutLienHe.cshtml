@@ -1,0 +1,60 @@
+﻿@{
+    // Nút liên hệ nổi ở góc phải dưới (hiện ở mọi trang của khách hàng).
+    // ĐỔI LINK: sửa 4 dòng dưới đây cho đúng tài khoản thật của cửa hàng.
+    var zalo = "https://zaloapp.com/qr/p/7p4gsfmcohvt";              // Zalo theo mã QR của cửa hàng
+    var facebook = "https://www.facebook.com/share/1FyxP9bbaA/";      // trang Facebook
+    var email = "mailto:thiensonhuynh58@gmail.com";
+    var dienThoai = "tel:0777671149";
+}
+<div class="contact-float" aria-label="Liên hệ nhanh">
+    <a class="cf-btn cf-phone" href="@dienThoai" title="Gọi 0777 671 149" aria-label="Gọi điện"><i class="bi bi-telephone-fill"></i></a>
+    <a class="cf-btn cf-zalo" href="@zalo" title="Chat Zalo" aria-label="Chat Zalo"><span>Zalo</span></a>
+    <a class="cf-btn cf-fb" href="@facebook" title="Facebook" aria-label="Facebook" style="background:#1877F2"><i class="bi bi-facebook"></i></a>
+    <a class="cf-btn cf-mail" href="@email" title="Gửi email" aria-label="Gửi email"><i class="bi bi-envelope-fill"></i></a>
+</div>
+
+<!-- Khung mã QR Zalo: hiện giữa màn hình khi bấm bất kỳ nút/link Zalo nào trên web -->
+<div class="modal fade" id="zaloModal" tabindex="-1" aria-labelledby="zaloModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:360px">
+        <div class="modal-content text-center">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title w-100" id="zaloModalTitle">Nhắn Zalo cho cửa hàng</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body pt-2">
+                <img src="~/images/lien-he/zalo-qr.png" alt="Mã QR Zalo của cửa hàng" width="240" height="240" class="img-fluid" style="max-width:240px" />
+                <p class="small text-muted mt-3 mb-3">Mở ứng dụng Zalo, chọn biểu tượng quét mã QR và hướng camera vào mã này.</p>
+                <a class="btn btn-primary w-100 js-zalo-mo" href="@zalo" style="background:#0068FF;border-color:#0068FF">
+                    <i class="bi bi-chat-dots me-1"></i>Đang dùng điện thoại? Mở Zalo
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    // Email: link mailto: chỉ chạy khi máy đã cài ứng dụng email. Nhiều máy chưa cài nên trình duyệt mở cửa sổ trống.
+    // Vì vậy mọi link mailto: trên web được chuyển sang trang soạn thư Gmail (điền sẵn người nhận, tiêu đề, nội dung),
+    // mở ngay trong tab hiện tại. Link có class js-mailto-goc thì giữ nguyên mailto: (dùng ứng dụng email trên máy).
+    window.gmailSoan = function (den, tieuDe, noiDung) {
+        return 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(den || '')
+            + (tieuDe ? '&su=' + encodeURIComponent(tieuDe) : '') + (noiDung ? '&body=' + encodeURIComponent(noiDung) : '');
+    };
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest('a[href^="mailto:"]');
+        if (!a || a.classList.contains('js-mailto-goc')) { return; }
+        e.preventDefault();
+        var m = a.getAttribute('href').slice(7), hoi = m.indexOf('?');
+        var den = decodeURIComponent(hoi < 0 ? m : m.slice(0, hoi));
+        var thamSo = new URLSearchParams(hoi < 0 ? '' : m.slice(hoi + 1));
+        window.location.href = window.gmailSoan(den, thamSo.get('subject'), thamSo.get('body'));
+    });
+
+    // Bấm nút hoặc link Zalo (link chứa zaloapp.com/qr) thì hiện khung mã QR thay vì mở trang mới.
+    // Nút "Mở Zalo" trong khung (class js-zalo-mo) vẫn mở thẳng Zalo.
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest('a[href*="zaloapp.com/qr"]');
+        if (!a || a.classList.contains('js-zalo-mo') || !window.bootstrap) { return; }
+        e.preventDefault();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('zaloModal')).show();
+    });
+</script>

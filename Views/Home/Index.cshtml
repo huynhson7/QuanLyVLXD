@@ -1,0 +1,378 @@
+﻿@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+@inject CuaHangDuLieu DuLieu
+@{
+    ViewData["Title"] = "Trang chủ";
+
+    // Dữ liệu đọc từ SQL Server (Data/CuaHangDuLieu.cs)
+    var nhom = await DuLieu.NhomSanPhamAsync();
+    var soSanPham = nhom.Sum(n => n.SoSanPham);
+    var noiBat = await DuLieu.SanPhamBanChayAsync(4);     // 4 sản phẩm được đặt nhiều nhất
+    // Lưới logo thương hiệu: luôn hiện đủ 8 thương hiệu cửa hàng phân phối (logo có sẵn trong wwwroot/images/thuong-hieu/),
+    // cộng thêm thương hiệu khác có trong bảng THUONGHIEU. Thương hiệu có trong CSDL thì lấy thêm tên nước sản xuất.
+    var thuongHieuCSDL = await DuLieu.ThuongHieuAsync();
+    var thuongHieu = new[] { "Viglacera", "Prime", "Hansol", "Hòa Phát", "INAX", "Toto", "Vĩnh Tường", "An Cường" }
+        .Select(ten => thuongHieuCSDL.FirstOrDefault(t => string.Equals(t.TenThuongHieu, ten, StringComparison.OrdinalIgnoreCase))
+                       ?? new ThuongHieuVM { TenThuongHieu = ten })
+        .ToList();
+    thuongHieu.AddRange(thuongHieuCSDL.Where(t => !thuongHieu.Any(x => string.Equals(x.TenThuongHieu, t.TenThuongHieu, StringComparison.OrdinalIgnoreCase))));
+
+    // Các slide của banner. THAY ẢNH: chép ảnh vào thư mục wwwroot/images/banner/ với đúng tên
+    // banner-1.jpg, banner-2.jpg, banner-3.jpg (khuyên dùng ảnh ngang 1920 x 900, dưới 400 KB).
+    // Khi chưa có ảnh, banner hiện khung ảnh tạm ghi rõ tên file cần chép.
+    var slides = new[]
+    {
+        new { MaNhom = "", Nhom = "Toàn bộ cửa hàng", Loc = "", Anh = "/images/banner/banner-1.jpg",
+              TieuDe = "Đa dạng vật liệu<br/>cho mọi công trình.",
+              MoTa = "Gạch ốp lát, sàn, thép, thiết bị vệ sinh và vật liệu hoàn thiện chính hãng, giá tốt.",
+              ThongSo = new[] { "Sản phẩm chính hãng", "Đa dạng chủng loại", "Giá tốt" } },
+        new { MaNhom = "NSP007", Nhom = "Thiết bị vệ sinh", Loc = "Thiết bị vệ sinh", Anh = "/images/banner/banner-2.jpg",
+              TieuDe = "Thiết bị vệ sinh<br/>tiện nghi, bền đẹp.",
+              MoTa = "Bồn cầu, lavabo, sen cây chính hãng INAX, Toto. Giao hàng nhanh, hỗ trợ lắp đặt tận nơi.",
+              ThongSo = new[] { "Chính hãng", "Giao nhanh", "Lắp đặt tận nơi" } },
+        new { MaNhom = "NSP006", Nhom = "Sắt & mặt dựng", Loc = "Sắt", Anh = "/images/banner/banner-3.jpg",
+              TieuDe = "Sắt & mặt dựng<br/>cho kết cấu vững chắc.",
+              MoTa = "Thép hình, thép cây, thép hộp, tôn và tấm mặt dựng. Giao theo đợt, khớp tiến độ thi công.",
+              ThongSo = new[] { "Thép Hòa Phát", "Giao chia đợt", "Tư vấn chuyên nghiệp" } }
+    };
+
+    bool CoAnh(string duongDan) => System.IO.File.Exists(System.IO.Path.Combine(Env.WebRootPath, duongDan.TrimStart('/').Replace('/', System.IO.Path.DirectorySeparatorChar)));
+
+    // Dự án hoàn thiện theo loại dự án (Ten trùng giá trị cột LoaiDuAn của bảng DUAN).
+    // Ảnh minh họa theo loại: wwwroot/images/du-an/<Anh>-1.jpg, -2.jpg, -3.jpg (bảng DUAN không có cột ảnh).
+    var loaiDuAn = new[]
+    {
+        new { Ma = "vanphong",   Ten = "Văn phòng",    Icon = "bi-building",     Anh = "van-phong" },
+        new { Ma = "truonghoc",  Ten = "Trường học",   Icon = "bi-mortarboard",  Anh = "truong-hoc" },
+        new { Ma = "khachsan",   Ten = "Khách sạn",    Icon = "bi-door-closed",  Anh = "khach-san" },
+        new { Ma = "cuahang",    Ten = "Cửa hàng",     Icon = "bi-shop",         Anh = "cua-hang" },
+        new { Ma = "suachua",    Ten = "Sửa chữa nhỏ", Icon = "bi-tools",        Anh = "sua-chua" }
+    };
+
+    // Chỉ hiện dự án THẬT đã hoàn thành (DUAN.TrangThai = "Hoàn thành", tức đã giao đủ hàng), mới nhất trước,
+    // tối đa 3 dự án mỗi loại. Loại nào chưa có dự án hoàn thành thì hiện thông báo "chưa có".
+    // Trang công khai nên chỉ hiện tên dự án, khu vực chung và vật liệu, không hiện tên khách, SĐT hay giá tiền.
+    var duAnThat = new List<DuAnVM>();
+    try { duAnThat = await DuLieu.DuAnAsync(q => q.Where(d => d.TrangThai == NghiepVu.HoanThanh)); }
+    catch { /* không đọc được CSDL thì các mục hiện "chưa có dự án" */ }
+    DateTime NgayXong(DuAnVM d) => d.GiaoHang.Max(g => g.NgayGiaoThucTe) ?? d.NgayKetThuc ?? d.NgayLap;
+    string KhuVuc(string diaChi)
+    {
+        // Bỏ số nhà, tên đường: chỉ giữ 2 phần cuối của địa chỉ (ví dụ "Phường 1, Vĩnh Long")
+        var phan = (diaChi ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return phan.Length >= 2 ? string.Join(", ", phan.Skip(Math.Max(1, phan.Length - 2))) : "Vĩnh Long";
+    }
+    string VatLieu(DuAnVM d)
+    {
+        var ten = d.ChiTiet.OrderByDescending(c => c.ThanhTien).Select(c => c.TenSP).ToList();
+        return ten.Count <= 2 ? string.Join(", ", ten) : string.Join(", ", ten.Take(2)) + " và " + (ten.Count - 2) + " vật liệu khác";
+    }
+    var theTheoLoai = loaiDuAn.ToDictionary(l => l.Ma, l => duAnThat
+        .Where(d => d.LoaiDuAn == l.Ten).OrderByDescending(NgayXong).Take(3)
+        .Select((d, i) => new { Ten = d.TenDuAn, DiaChi = KhuVuc(d.DiaChiDuAn), VatLieu = VatLieu(d), Xong = NgayXong(d),
+                                Anh = "/images/du-an/" + l.Anh + "-" + (i + 1) + ".jpg" })
+        .ToList());
+
+    // Logo thương hiệu: chép file logo (nền trong suốt .png) vào wwwroot/images/thuong-hieu/ đúng tên dưới đây.
+    // Tên file trùng cột Logo của bảng THUONGHIEU.
+
+    // Lưới mục lục: ô đầu lớn, ô cuối rộng (bố cục bất đối xứng có chủ đích)
+    string KieuO(int i) => i == 0 ? "is-hero" : (i == 6 ? "is-wide" : "");
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+}
+
+<!-- ===================== 1. BANNER ĐỘNG ===================== -->
+<section class="hero" id="hero" aria-roledescription="carousel" aria-label="Vật liệu nổi bật" data-interval="3000">
+    <div class="hero-track">
+        @for (int i = 0; i < slides.Length; i++)
+        {
+            var s = slides[i];
+            <article class="hero-slide @(i == 0 ? "is-active" : "") @(CoAnh(s.Anh) ? "has-photo" : "")" role="group" aria-roledescription="slide"
+                     aria-label="@(i + 1) / @slides.Length: @s.Nhom" aria-hidden="@(i == 0 ? "false" : "true")">
+                @if (CoAnh(s.Anh))
+                {
+                    <!-- Ảnh banner đã có sẵn chữ và nút, nên hiển thị nguyên ảnh, bấm vào để xem sản phẩm -->
+                    <a class="hero-banner" asp-controller="Product" asp-action="Index" asp-route-nhom="@(string.IsNullOrEmpty(s.Loc) ? null : s.Loc)">
+                        <img src="@s.Anh" alt="Banner @s.Nhom - VLXD Store" width="1832" height="858" loading="@(i == 0 ? "eager" : "lazy")" />
+                    </a>
+                }
+                else
+                {
+                <div class="container hero-grid">
+                    <div class="hero-copy">
+                        <div class="hero-kicker">@s.Nhom</div>
+                        <h1>@Html.Raw(s.TieuDe)</h1>
+                        <p>@s.MoTa</p>
+                        <ul class="hero-spec">
+                            @foreach (var ts in s.ThongSo)
+                            {
+                                <li>@ts</li>
+                            }
+                        </ul>
+                        <div class="hero-actions">
+                            <a class="btn btn-accent btn-lg" asp-controller="Product" asp-action="Index" asp-route-nhom="@(string.IsNullOrEmpty(s.Loc) ? null : s.Loc)">
+                                Xem @(string.IsNullOrEmpty(s.Loc) ? "sản phẩm" : s.Nhom.ToLower()) <i class="bi bi-arrow-right"></i>
+                            </a>
+                            <a class="btn btn-lg btn-hero-line" asp-controller="Project" asp-action="Index">Đặt theo dự án</a>
+                        </div>
+                    </div>
+                    @if (!CoAnh(s.Anh))
+                    {
+                        <!-- Khung ảnh tạm: chép ảnh đúng tên vào wwwroot/images/banner/ là banner tự hiện ảnh -->
+                        <div class="hero-placeholder">
+                            <i class="bi bi-image"></i>
+                            <b>Ảnh banner @(i + 1)</b>
+                            <span class="mono">wwwroot@(s.Anh)</span>
+                            <small>Ảnh ngang 1920 × 900 · @s.Nhom</small>
+                        </div>
+                    }
+                </div>
+                }
+            </article>
+        }
+    </div>
+
+    <!-- Điều khiển: mỗi slide có thanh tiến trình riêng -->
+    <div class="hero-controls">
+        <div class="container">
+            <ol class="hero-tabs">
+                @for (int i = 0; i < slides.Length; i++)
+                {
+                    <li>
+                        <button type="button" class="hero-tab @(i == 0 ? "is-active" : "")" data-go="@i" aria-label="Chuyển tới slide @(i + 1): @slides[i].Nhom">
+                            <span class="mono">@((i + 1).ToString("00"))</span> @slides[i].Nhom
+                            <i class="hero-progress"><i></i></i>
+                        </button>
+                    </li>
+                }
+            </ol>
+            <div class="hero-buttons">
+                <button type="button" class="hero-btn" data-prev aria-label="Slide trước"><i class="bi bi-arrow-left"></i></button>
+                <button type="button" class="hero-btn" data-pause aria-label="Tạm dừng tự chuyển"><i class="bi bi-pause"></i></button>
+                <button type="button" class="hero-btn" data-next aria-label="Slide tiếp theo"><i class="bi bi-arrow-right"></i></button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Dải cam kết dạng thước đo -->
+<section class="ruler" aria-label="Cam kết của cửa hàng">
+    <div class="container">
+        <ul>
+            <li><i class="bi bi-patch-check"></i><div><b>Hàng chính hãng</b><span>Rõ thương hiệu, nước sản xuất</span></div></li>
+            <li><i class="bi bi-diagram-3"></i><div><b>Bán trọn gói theo dự án</b><span>Văn phòng, trường học, khách sạn...</span></div></li>
+            <li><i class="bi bi-truck"></i><div><b>Giao nhiều đợt</b><span>Khớp tiến độ thi công</span></div></li>
+            <li><i class="bi bi-wallet2"></i><div><b>Thanh toán theo đợt</b><span>Tiền mặt hoặc chuyển khoản</span></div></li>
+        </ul>
+    </div>
+</section>
+
+<!-- ===================== 2. MỤC LỤC VẬT LIỆU ===================== -->
+<section class="section">
+    <div class="container">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">Chọn theo nhóm</span>
+                <h2>Danh mục vật liệu</h2>
+            </div>
+            <a class="link-arrow" asp-controller="Product" asp-action="Index">Tất cả sản phẩm <i class="bi bi-arrow-right"></i></a>
+        </div>
+
+        <!-- Danh mục dạng ảnh tròn: 7 nhóm sản phẩm + 1 ô xem tất cả -->
+        <div class="cat-circles">
+            @foreach (var n in nhom)
+            {
+                // Có ảnh thật wwwroot/images/nhom/nsp00x.jpg thì dùng ảnh đó (phủ kín vòng tròn), chưa có thì dùng hình minh họa .svg
+                var anhThat = "/images/nhom/" + n.MaNhomSP.ToLower() + ".jpg";
+                var coAnhThat = CoAnh(anhThat);
+                <a class="cat-circle @(coAnhThat ? "has-photo" : "")" asp-controller="Product" asp-action="Index" asp-route-nhom="@n.TenNhomSP">
+                    <span class="cc-img"><img src="@(coAnhThat ? anhThat : n.Anh)" alt="" loading="lazy" /></span>
+                    <span class="cc-text">
+                        <b>@n.TenNhomSP</b>
+                        <small>@(n.SoSanPham > 0 ? n.SoSanPham + " sản phẩm" : "Đang cập nhật")</small>
+                    </span>
+                </a>
+            }
+            <a class="cat-circle is-all" asp-controller="Product" asp-action="Index">
+                <span class="cc-img"><i class="bi bi-grid-3x3-gap"></i></span>
+                <span class="cc-text">
+                    <b>Tất cả sản phẩm</b>
+                    <small>@soSanPham sản phẩm</small>
+                </span>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== 3. SẢN PHẨM NỔI BẬT ===================== -->
+<section class="section section-white">
+    <div class="container">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">Bán chạy</span>
+                <h2>Sản phẩm được đặt nhiều</h2>
+            </div>
+            <a class="link-arrow" asp-controller="Product" asp-action="Index">Xem thêm <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="row g-3">
+            @if (noiBat.Count == 0)
+            {
+                <p class="text-muted">Cửa hàng đang cập nhật sản phẩm.</p>
+            }
+            @foreach (var sp in noiBat)
+            {
+                <div class="col-6 col-lg-3">
+                    <partial name="_ProductCard" model="sp" />
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ===================== 4. MUA TRỌN GÓI (dải nổi bật trên nền ảnh cửa hàng) ===================== -->
+<section class="pkg-band">
+    <div class="container">
+        <div class="pkg-grid">
+            <div class="pkg-copy">
+                <span class="eyebrow">Mua trọn gói cho công trình</span>
+                <h2>Một đầu mối cho toàn bộ vật liệu công trình của bạn.</h2>
+                <p>Từ gạch, sàn, trần, tường đến thép và thiết bị vệ sinh. Cửa hàng báo giá theo khối lượng, giao theo tiến độ thi công và cho thanh toán theo từng đợt.</p>
+                <div class="pkg-actions">
+                    <a class="btn btn-accent btn-lg" asp-controller="Project" asp-action="Index">Lập dự án ngay <i class="bi bi-arrow-right"></i></a>
+                    <a class="btn btn-ghost-light btn-lg" href="tel:0777671149"><i class="bi bi-telephone"></i> 0777 671 149</a>
+                </div>
+            </div>
+            <ul class="pkg-tiles">
+                <li><i class="bi bi-calculator"></i><b>Báo giá theo khối lượng</b><span>Gửi danh sách vật liệu, nhận báo giá trọn gói cho cả công trình.</span></li>
+                <li><i class="bi bi-truck"></i><b>Giao nhiều đợt</b><span>Chia đợt giao đúng ngày, đến tận chân công trình.</span></li>
+                <li><i class="bi bi-cash-stack"></i><b>Thanh toán theo tiến độ</b><span>Tiền mặt hoặc chuyển khoản, chia nhiều lần.</span></li>
+                <li><i class="bi bi-phone"></i><b>Theo dõi trực tuyến</b><span>Xem đợt giao, số tiền đã trả và còn lại ngay trên website.</span></li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== 5. DỰ ÁN HOÀN THIỆN ===================== -->
+<section class="section">
+    <div class="container">
+        <div class="section-head justify-content-center text-center">
+            <div>
+                <span class="eyebrow">Công trình đã cung cấp vật liệu</span>
+                <h2>Dự án hoàn thiện</h2>
+            </div>
+        </div>
+
+        <!-- Tab theo loại dự án (cột LoaiDuAn của bảng DUAN) -->
+        <div class="proj-tabs" role="tablist" aria-label="Loại dự án">
+            @for (int i = 0; i < loaiDuAn.Length; i++)
+            {
+                <button type="button" class="proj-tab @(i == 0 ? "is-on" : "")" role="tab" aria-selected="@(i == 0 ? "true" : "false")" data-tab="@loaiDuAn[i].Ma">
+                    <i class="bi @loaiDuAn[i].Icon"></i><span>@loaiDuAn[i].Ten</span>
+                </button>
+            }
+        </div>
+
+        @foreach (var loai in loaiDuAn)
+        {
+            <div class="proj-grid" data-panel="@loai.Ma" role="tabpanel" hidden="@(loai.Ma != loaiDuAn[0].Ma)">
+                @if (theTheoLoai[loai.Ma].Count == 0)
+                {
+                    <div class="state" style="grid-column: 1 / -1">
+                        <div class="state-mark"><i class="bi @loai.Icon"></i></div>
+                        <h4>Chưa có dự án @loai.Ten.ToLower() nào hoàn thiện</h4>
+                        <p>Khi cửa hàng giao đủ vật liệu cho một dự án @loai.Ten.ToLower(), dự án sẽ tự hiện ở đây.</p>
+                    </div>
+                }
+                @foreach (var da in theTheoLoai[loai.Ma])
+                {
+                    <article class="proj-card">
+                        <div class="proj-img">
+                            @if (CoAnh(da.Anh))
+                            {
+                                <img src="@da.Anh" alt="@da.Ten" loading="lazy" />
+                            }
+                            else
+                            {
+                                <!-- Chưa có ảnh: chép ảnh công trình vào wwwroot@(da.Anh) là tự hiện -->
+                                <div class="proj-ph"><i class="bi @loai.Icon"></i></div>
+                            }
+                            <span class="proj-badge">@loai.Ten</span>
+                        </div>
+                        <div class="proj-body">
+                            <h3>@da.Ten</h3>
+                            <p class="proj-addr"><i class="bi bi-geo-alt"></i> @da.DiaChi · Hoàn thành @da.Xong.ToString("MM/yyyy")</p>
+                            <p class="proj-mat">@da.VatLieu</p>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<!-- ===================== 6. THƯƠNG HIỆU ===================== -->
+<section class="section-tight section-white">
+    <div class="container">
+        <div class="section-head justify-content-center text-center mb-4">
+            <div>
+                <span class="eyebrow">Hàng chính hãng</span>
+                <h2>Thương hiệu phân phối</h2>
+            </div>
+        </div>
+        <ul class="brand-logos">
+            @foreach (var th in thuongHieu)
+            {
+                var logo = CuaHangDuLieu.DuongDanLogo(th);
+                <li title="@th.TenThuongHieu@(string.IsNullOrEmpty(th.TenNuocSX) ? "" : " · " + th.TenNuocSX)">
+                    <a asp-controller="Product" asp-action="Index" asp-route-thuonghieu="@th.TenThuongHieu" aria-label="Sản phẩm @th.TenThuongHieu">
+                        @if (CoAnh(logo))
+                        {
+                            <img src="@logo" alt="@th.TenThuongHieu" loading="lazy" />
+                        }
+                        else
+                        {
+                            <!-- Chưa có logo: chép file vào wwwroot@(logo) là tự hiện -->
+                            <span class="brand-word">@th.TenThuongHieu</span>
+                        }
+                    </a>
+                </li>
+            }
+        </ul>
+    </div>
+</section>
+
+<!-- ===================== 7. KÊU GỌI ===================== -->
+<section class="section">
+    <div class="container">
+        <div class="cta-band">
+            <div>
+                <span class="eyebrow">Dành cho chủ đầu tư</span>
+                <h2>Có công trình sắp khởi công?</h2>
+                <p>Tạo tài khoản để lập dự án, theo dõi từng đợt giao và lịch sử thanh toán ở một nơi.</p>
+            </div>
+            <div class="cta-actions">
+                <a class="btn btn-accent btn-lg" asp-controller="Account" asp-action="Register">Đăng ký tài khoản</a>
+                <a class="btn btn-line btn-lg" asp-controller="Home" asp-action="Contact">Gọi tư vấn</a>
+            </div>
+            <img class="cta-worker" src="~/images/nguoi/nhan-vien.jpg" alt="Nhân viên cửa hàng" loading="lazy" />
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/hero.js" asp-append-version="true"></script>
+    <script>
+        // Chuyển tab "Dự án hoàn thiện"
+        (function () {
+            var tabs = document.querySelectorAll('.proj-tab');
+            tabs.forEach(function (t) {
+                t.addEventListener('click', function () {
+                    tabs.forEach(function (x) { var on = x === t; x.classList.toggle('is-on', on); x.setAttribute('aria-selected', on); });
+                    document.querySelectorAll('.proj-grid').forEach(function (g) { g.hidden = g.dataset.panel !== t.dataset.tab; });
+                });
+            });
+        })();
+    </script>
+}

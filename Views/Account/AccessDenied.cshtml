@@ -1,0 +1,24 @@
+@{
+    ViewData["Title"] = "Không đủ quyền truy cập";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
+}
+
+<section class="page-body">
+    <div class="container">
+        <div class="status-page">
+            <div class="status-code mono" aria-hidden="true">403</div>
+            <span class="eyebrow">Không đủ quyền</span>
+            <h1>Tài khoản của bạn không mở được trang này</h1>
+            <p>Trang này dành cho nhóm người dùng khác. Bạn có thể quay về trang chủ hoặc đăng nhập bằng tài khoản phù hợp.</p>
+            <div class="d-flex gap-2 justify-content-center flex-wrap">
+                <a asp-controller="Home" asp-action="Index" class="btn btn-primary"><i class="bi bi-house"></i> Về trang chủ</a>
+                <form method="post" asp-controller="Account" asp-action="Logout" class="d-inline">
+                    <button type="submit" class="btn btn-line"><i class="bi bi-box-arrow-right"></i> Đăng xuất</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

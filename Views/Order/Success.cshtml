@@ -1,0 +1,109 @@
+﻿@model DuAnVM
+@{
+    ViewData["Title"] = "Đã lập dự án";
+    // Dự án vừa tạo (DUAN + Chi_Tiet_Du_An), OrderController đọc theo mã vừa sinh
+    var da = Model;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/cart.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/order.css" asp-append-version="true" />
+}
+
+<section class="title-block">
+    <div class="container">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Hoàn tất</li>
+                </ol>
+            </nav>
+            <h1>Đã gửi phiếu dự án</h1>
+        </div>
+        <ol class="flow-steps" aria-label="Các bước đặt hàng">
+            <li class="is-done"><span>01</span>Giỏ hàng</li>
+            <li class="is-done"><span>02</span>Thông tin dự án</li>
+            <li class="is-on"><span>03</span>Hoàn tất</li>
+        </ol>
+    </div>
+</section>
+
+<section class="cart-wrap">
+    <div class="container">
+        <div class="receipt">
+            <div class="receipt-head">
+                <div class="ok-mark"><i class="bi bi-check2"></i></div>
+                <div>
+                    <h2>Cảm ơn bạn, dự án đã được ghi nhận.</h2>
+                    <p>Nhân viên cửa hàng sẽ gọi xác nhận số lượng, giá và lịch giao trong giờ làm việc.</p>
+                </div>
+                <div class="receipt-code">
+                    <span class="lbl">Mã dự án</span>
+                    <span class="code code-da big">@da.MaDuAn</span>
+                </div>
+            </div>
+
+            <dl class="receipt-grid">
+                <div><dt>Tên dự án</dt><dd>@da.TenDuAn</dd></div>
+                <div><dt>Loại</dt><dd>@da.LoaiDuAn</dd></div>
+                <div><dt>Ngày lập</dt><dd class="num">@da.NgayLap.ToString("dd/MM/yyyy")</dd></div>
+                <div><dt>Trạng thái</dt><dd><span class="status @da.CssTrangThai">@da.TrangThai</span></dd></div>
+                <div class="wide"><dt>Địa chỉ công trình</dt><dd>@da.DiaChiDuAn</dd></div>
+                <div><dt>Chủ đầu tư</dt><dd>@da.TenKhachHang · <span class="mono">@da.SoDienThoai</span></dd></div>
+            </dl>
+
+            <table class="table dtable">
+                <thead><tr><th>Mã SP</th><th>Sản phẩm</th><th class="text-end">SL</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th></tr></thead>
+                <tbody>
+                    @foreach (var c in da.ChiTiet)
+                    {
+                        <tr>
+                            <td><span class="code code-sp">@c.MaSP</span></td>
+                            <td>@c.TenSP</td>
+                            <td class="text-end num">@DinhDang.So(c.SoLuongBan) <span class="unit">@c.DonViTinh</span></td>
+                            <td class="text-end money">@DinhDang.So(c.DonGiaBan)</td>
+                            <td class="text-end money">@DinhDang.So(c.ThanhTien)</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot><tr><td colspan="4">Tổng giá trị dự án</td><td class="text-end money">@DinhDang.Tien(da.TongTien)</td></tr></tfoot>
+            </table>
+
+            <div class="receipt-next">
+                <h3>Tiếp theo</h3>
+                <ol class="next">
+                    <li><b>Xác nhận</b><span>Cửa hàng xác nhận và phân công nhân viên phụ trách.</span></li>
+                    <li><b>Giao hàng theo đợt</b><span>Mỗi đợt có ngày giao dự kiến, bạn theo dõi ở trang chi tiết đơn.</span></li>
+                    <li><b>Thanh toán</b><span>Tiền mặt hoặc chuyển khoản, chia nhiều lần.</span></li>
+                </ol>
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-controller="Order" asp-action="Details" asp-route-id="@da.MaDuAn" class="btn btn-primary">Theo dõi dự án @da.MaDuAn</a>
+                    <a asp-controller="Product" asp-action="Index" class="btn btn-line">Tiếp tục xem sản phẩm</a>
+                    @if (da.KhachDuocSua)
+                    {
+                        <button type="button" class="btn btn-line" id="btnHuyDon" data-ma="@da.MaDuAn"><i class="bi bi-x-circle"></i> Hủy đơn hàng</button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        // Khách tự hủy đơn khi cửa hàng chưa xác nhận (trạng thái "Mới tạo")
+        (function () {
+            var btn = document.getElementById('btnHuyDon');
+            if (!btn) { return; }
+            btn.addEventListener('click', function () {
+                window.confirmBox('Dự án ' + btn.dataset.ma + ' sẽ chuyển sang trạng thái "Đã hủy". Thao tác này không hoàn tác được.', function () {
+                    window.guiPost('/Order/Huy', { id: btn.dataset.ma }).then(function (kq) {
+                        window.showToast(kq.thongBao, false);
+                        if (kq.ok) { setTimeout(function () { location.href = '/Order/Details/' + btn.dataset.ma; }, 800); }
+                    });
+                }, 'Hủy đơn hàng?', 'Hủy đơn');
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,227 @@
+@model List<SanPhamVM>
+@{
+    ViewData["Title"] = "Sản phẩm";
+
+    // Danh sách đã lọc và sắp xếp bằng truy vấn SQL ở ProductController
+    var q = Context.Request.Query;
+    var nhomChon = q["nhom"].ToString();
+    var thChon = q["thuonghieu"].Where(x => !string.IsNullOrEmpty(x)).Select(x => x!).ToList();
+    var nuocChon = q["nuoc"].Where(x => !string.IsNullOrEmpty(x)).Select(x => x!).ToList();
+    var giaChon = q["gia"].ToString();
+    var sapXep = q["sapxep"].ToString();
+    var tuKhoa = q["tukhoa"].ToString().Trim();
+
+    var nhomList = (List<NhomSanPhamVM>)ViewBag.NhomList;
+    var thList = (List<ThuongHieuVM>)ViewBag.ThList;
+    var nuocList = (List<string>)ViewBag.NuocList;
+    var khoangGia = KhoangGia.DanhSach;
+    var kg = khoangGia.FirstOrDefault(k => k.Ma == giaChon);
+    var ketQua = (List<SanPhamVM>)Model;
+
+    // Phân trang: 9 sản phẩm mỗi trang
+    const int kichThuoc = 9;
+    int soTrang = Math.Max(1, (int)Math.Ceiling(ketQua.Count / (double)kichThuoc));
+    int trang = int.TryParse(q["trang"], out var t) ? Math.Clamp(t, 1, soTrang) : 1;
+    var trangNay = ketQua.Skip((trang - 1) * kichThuoc).Take(kichThuoc).ToList();
+
+    // Tạo địa chỉ giữ nguyên bộ lọc hiện tại, chỉ đổi một tham số
+    string LinkLoc(string? key = null, string? value = null, string? boKey = null, string? boValue = null)
+    {
+        var dict = new List<KeyValuePair<string, string>>();
+        foreach (var kv in q)
+        {
+            if (kv.Key == "trang" || kv.Key == key) continue;
+            foreach (var v in kv.Value)
+            {
+                if (string.IsNullOrEmpty(v)) continue;
+                if (kv.Key == boKey && (boValue == null || v == boValue)) continue;
+                dict.Add(new(kv.Key, v!));
+            }
+        }
+        if (key != null && !string.IsNullOrEmpty(value)) dict.Add(new(key, value));
+        var qs = string.Join("&", dict.Select(d => d.Key + "=" + Uri.EscapeDataString(d.Value)));
+        return "/Product" + (qs.Length > 0 ? "?" + qs : "");
+    }
+
+    var dangLoc = !string.IsNullOrEmpty(nhomChon) || thChon.Count > 0 || nuocChon.Count > 0 || kg != null || !string.IsNullOrEmpty(tuKhoa);
+    string Dem(int n) => n > 0 ? $"<b class=\"fc-count\">{n}</b>" : "";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/product-list.css" asp-append-version="true" />
+}
+
+<!-- Khung tên trang -->
+<section class="title-block">
+    <div class="container">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item @(string.IsNullOrEmpty(nhomChon) ? "active" : "")"><a asp-controller="Product" asp-action="Index">Sản phẩm</a></li>
+                    @if (!string.IsNullOrEmpty(nhomChon))
+                    {
+                        <li class="breadcrumb-item active" aria-current="page">@nhomChon</li>
+                    }
+                </ol>
+            </nav>
+            <h1>@(string.IsNullOrEmpty(nhomChon) ? "Tất cả vật liệu" : nhomChon)</h1>
+            @if (!string.IsNullOrEmpty(nhomChon))
+            {
+                <p>@(nhomList.FirstOrDefault(n => n.TenNhomSP == nhomChon)?.ThongTinChiTiet)</p>
+            }
+        </div>
+        <dl class="tb-meta">
+            <div><dt>Kết quả</dt><dd class="num">@ketQua.Count sản phẩm</dd></div>
+            <div><dt>Trang</dt><dd class="num">@trang / @soTrang</dd></div>
+        </dl>
+    </div>
+</section>
+
+<!-- Thanh lọc ngang: dính dưới thanh đầu trang khi cuộn -->
+<form method="get" asp-controller="Product" asp-action="Index" class="filterbar" id="filterForm">
+    <div class="container">
+        <div class="fb-row">
+            @if (!string.IsNullOrEmpty(tuKhoa))
+            {
+                <input type="hidden" name="tukhoa" value="@tuKhoa" />
+            }
+
+            <!-- Nhóm -->
+            <div class="dropdown">
+                <button class="fchip @(string.IsNullOrEmpty(nhomChon) ? "" : "is-on")" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                    Nhóm @Html.Raw(Dem(string.IsNullOrEmpty(nhomChon) ? 0 : 1)) <i class="bi bi-chevron-down"></i>
+                </button>
+                <div class="dropdown-menu fmenu">
+                    <label class="fopt"><input class="form-check-input" type="radio" name="nhom" value="" checked="@string.IsNullOrEmpty(nhomChon)" /> Tất cả nhóm</label>
+                    @foreach (var n in nhomList)
+                    {
+                        <label class="fopt"><input class="form-check-input" type="radio" name="nhom" value="@n.TenNhomSP" checked="@(nhomChon == n.TenNhomSP)" /> @n.TenNhomSP</label>
+                    }
+                    <div class="fmenu-foot"><button class="btn btn-primary btn-sm w-100" type="submit">Áp dụng</button></div>
+                </div>
+            </div>
+
+            <!-- Thương hiệu -->
+            <div class="dropdown">
+                <button class="fchip @(thChon.Count > 0 ? "is-on" : "")" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                    Thương hiệu @Html.Raw(Dem(thChon.Count)) <i class="bi bi-chevron-down"></i>
+                </button>
+                <div class="dropdown-menu fmenu">
+                    @foreach (var th in thList)
+                    {
+                        <label class="fopt"><input class="form-check-input" type="checkbox" name="thuonghieu" value="@th.TenThuongHieu" checked="@thChon.Contains(th.TenThuongHieu)" /> @th.TenThuongHieu <small>@th.TenNuocSX</small></label>
+                    }
+                    <div class="fmenu-foot"><button class="btn btn-primary btn-sm w-100" type="submit">Áp dụng</button></div>
+                </div>
+            </div>
+
+            <!-- Nước sản xuất -->
+            <div class="dropdown">
+                <button class="fchip @(nuocChon.Count > 0 ? "is-on" : "")" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                    Nước SX @Html.Raw(Dem(nuocChon.Count)) <i class="bi bi-chevron-down"></i>
+                </button>
+                <div class="dropdown-menu fmenu">
+                    @foreach (var n in nuocList)
+                    {
+                        <label class="fopt"><input class="form-check-input" type="checkbox" name="nuoc" value="@n" checked="@nuocChon.Contains(n)" /> @n</label>
+                    }
+                    <div class="fmenu-foot"><button class="btn btn-primary btn-sm w-100" type="submit">Áp dụng</button></div>
+                </div>
+            </div>
+
+            <!-- Giá -->
+            <div class="dropdown">
+                <button class="fchip @(kg != null ? "is-on" : "")" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                    Khoảng giá @Html.Raw(Dem(kg != null ? 1 : 0)) <i class="bi bi-chevron-down"></i>
+                </button>
+                <div class="dropdown-menu fmenu">
+                    <label class="fopt"><input class="form-check-input" type="radio" name="gia" value="" checked="@(kg == null)" /> Mọi mức giá</label>
+                    @foreach (var k in khoangGia)
+                    {
+                        <label class="fopt"><input class="form-check-input" type="radio" name="gia" value="@k.Ma" checked="@(giaChon == k.Ma)" /> <span class="num">@k.Ten</span></label>
+                    }
+                    <div class="fmenu-foot"><button class="btn btn-primary btn-sm w-100" type="submit">Áp dụng</button></div>
+                </div>
+            </div>
+
+            <div class="fb-right">
+                <label for="sapxep" class="visually-hidden">Sắp xếp</label>
+                <select id="sapxep" name="sapxep" class="form-select form-select-sm fsort" onchange="this.form.submit()">
+                    <option value="" selected="@(sapXep == "")">Sắp xếp: Mã SP</option>
+                    <option value="gia-tang" selected="@(sapXep == "gia-tang")">Giá tăng dần</option>
+                    <option value="gia-giam" selected="@(sapXep == "gia-giam")">Giá giảm dần</option>
+                    <option value="ten" selected="@(sapXep == "ten")">Tên A – Z</option>
+                </select>
+            </div>
+        </div>
+
+        @if (dangLoc)
+        {
+            <!-- Bộ lọc đang áp dụng: bấm dấu × để bỏ từng điều kiện -->
+            <div class="fb-active">
+                <span class="mono">Đang lọc</span>
+                @if (!string.IsNullOrEmpty(tuKhoa))
+                {
+                    <a class="pill" href="@LinkLoc(boKey: "tukhoa")">“@tuKhoa” <i class="bi bi-x"></i></a>
+                }
+                @if (!string.IsNullOrEmpty(nhomChon))
+                {
+                    <a class="pill" href="@LinkLoc(boKey: "nhom")">@nhomChon <i class="bi bi-x"></i></a>
+                }
+                @foreach (var th in thChon)
+                {
+                    <a class="pill" href="@LinkLoc(boKey: "thuonghieu", boValue: th)">@th <i class="bi bi-x"></i></a>
+                }
+                @foreach (var n in nuocChon)
+                {
+                    <a class="pill" href="@LinkLoc(boKey: "nuoc", boValue: n)">@n <i class="bi bi-x"></i></a>
+                }
+                @if (kg != null)
+                {
+                    <a class="pill" href="@LinkLoc(boKey: "gia")">@kg.Ten <i class="bi bi-x"></i></a>
+                }
+                <a class="clear" asp-controller="Product" asp-action="Index">Xóa tất cả</a>
+            </div>
+        }
+    </div>
+</form>
+
+<section class="list-wrap">
+    <div class="container">
+        @if (trangNay.Count == 0)
+        {
+            <!-- Trạng thái rỗng -->
+            <div class="panel state">
+                <div class="state-mark"><i class="bi bi-search"></i></div>
+                <h3>Không có sản phẩm phù hợp</h3>
+                <p>Thử bỏ bớt điều kiện lọc hoặc tìm bằng mã sản phẩm, ví dụ <span class="code code-sp">SP0001</span>.</p>
+                <a class="btn btn-line mt-2" asp-controller="Product" asp-action="Index">Xóa bộ lọc</a>
+            </div>
+        }
+        else
+        {
+            <!-- Dạng lưới -->
+            <div class="row g-3 view-grid" id="viewGrid">
+                @foreach (var sp in trangNay)
+                {
+                    <div class="col-6 col-md-4 col-xl-4">
+                        <partial name="_ProductCard" model="sp" />
+                    </div>
+                }
+            </div>
+
+            @if (soTrang > 1)
+            {
+                <nav class="pager" aria-label="Phân trang">
+                    <a class="pg @(trang == 1 ? "disabled" : "")" href="@LinkLoc("trang", (trang - 1).ToString())" aria-label="Trang trước"><i class="bi bi-arrow-left"></i></a>
+                    @for (int p = 1; p <= soTrang; p++)
+                    {
+                        <a class="pg @(p == trang ? "is-on" : "")" href="@LinkLoc("trang", p.ToString())" aria-current="@(p == trang ? "page" : null)">@p.ToString("00")</a>
+                    }
+                    <a class="pg @(trang == soTrang ? "disabled" : "")" href="@LinkLoc("trang", (trang + 1).ToString())" aria-label="Trang sau"><i class="bi bi-arrow-right"></i></a>
+                </nav>
+            }
+        }
+    </div>
+</section>
