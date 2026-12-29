@@ -82,10 +82,16 @@
                     </a>
                     @if (User.Identity?.IsAuthenticated == true)
                     {
-                        var hoTen = User.FindFirst("HoTen")?.Value ?? User.Identity.Name;
+                        var hoTen = User.FindFirst("HoTen")?.Value ?? User.Identity.Name ?? "";
+                        var tenVaiTro = User.FindFirst("TenVaiTro")?.Value ?? "";
+                        // Chữ cái trong ô: chữ đầu của tên (từ cuối họ tên), giống trang quản trị
+                        var tenCuoi = hoTen.Trim().Split(' ').Last();
+                        var chuDau = tenCuoi.Length > 0 ? tenCuoi.Substring(0, 1).ToUpper() : "?";
                         <div class="dropdown">
-                            <button type="button" class="btn btn-line" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-person-check"></i><span class="btn-text">@hoTen</span>
+                            <button type="button" class="user-btn" data-bs-toggle="dropdown" aria-expanded="false" title="@hoTen">
+                                <span class="user-avatar">@chuDau</span>
+                                <span class="user-info btn-text"><strong>@hoTen</strong></span>
+                                <i class="bi bi-chevron-down small" aria-hidden="true"></i>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 @if (User.IsInRole(QuanLyVLXD.Models.VaiTro.KhachHang))
