@@ -6,6 +6,8 @@
 - MSSV: 110123235
 - Lớp: DA23TTA
 - Giảng viên hướng dẫn: TS. Nguyễn Trần Diễm Hạnh
+- Email: thiensonhuynh58@gmail.com
+- Điện thoại: 0777 671 149
 
 ## Giới thiệu
 
@@ -38,6 +40,15 @@ Quản trị viên:
 - Entity Framework Core 8
 - SQL Server
 - Bootstrap 5, JavaScript, Chart.js
+
+## Tổ chức thư mục
+
+- `thesis`: tài liệu của đồ án
+  - `doc`: báo cáo và đề cương dạng Word
+  - `pdf`: báo cáo dạng PDF
+  - `abs`: slide báo cáo
+- `Areas`, `Controllers`, `Data`, `Models`, `Views`, `wwwroot`: mã nguồn website
+- `CUAHANGVLXD.bak`, `SqlVLXD.sql`: cơ sở dữ liệu
 
 ## Cách chạy
 
